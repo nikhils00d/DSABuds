@@ -1,14 +1,11 @@
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X, LogOut, ChevronRight } from 'lucide-react'
-import ThemeToggle from './ThemeToggle'
 import NavLinks from './NavLinks'
 import { privateNavLinks, publicNavLinks, profileQuickLinks } from './navConfig'
 import BrandMark from '../common/BrandMark'
 
 export default function MobileNav({
-  darkMode,
-  setDarkMode,
   user,
   mobileOpen,
   setMobileOpen,
@@ -24,7 +21,6 @@ export default function MobileNav({
       </Link>
 
       <div className="flex items-center gap-2">
-        <ThemeToggle darkMode={darkMode} onToggle={() => setDarkMode((prev) => !prev)} />
         {user ? <button className="flex h-10 items-center rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-sm font-semibold text-slate-200">{displayName?.[0]?.toUpperCase() || 'U'}</button> : null}
         <button
           onClick={() => setMobileOpen((prev) => !prev)}

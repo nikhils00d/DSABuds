@@ -68,7 +68,7 @@ function useDocumentTitle() {
   }, [pathname])
 }
 
-function AppRoutes({ user, darkMode, setDarkMode }) {
+function AppRoutes({ user }) {
   const location = useLocation()
 
   useDocumentTitle()
@@ -130,7 +130,7 @@ function AppRoutes({ user, darkMode, setDarkMode }) {
             element={
               <ProtectedRoute user={user}>
                 <RouteTransition>
-                  <Settings darkMode={darkMode} setDarkMode={setDarkMode} />
+                  <Settings />
                 </RouteTransition>
               </ProtectedRoute>
             }
@@ -147,21 +147,12 @@ function AppRoutes({ user, darkMode, setDarkMode }) {
 
 
 function App() {
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme')
-    return saved ? saved === 'dark' : true
-  })
   const { user, loading, logout } = useContext(AuthContext)
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('theme', 'light')
-    }
-  }, [darkMode])
+    document.documentElement.classList.add('dark')
+    localStorage.setItem('theme', 'dark')
+  }, [])
 
   if (loading) {
     return (
@@ -176,14 +167,12 @@ function App() {
       <div className="flex min-h-screen flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] font-sans transition-colors duration-300">
         {/* Premium Navbar */}
         <Navbar
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
           user={user}
           logout={logout}
         />
 
         <main className="flex-1">
-          <AppRoutes user={user} darkMode={darkMode} setDarkMode={setDarkMode} />
+          <AppRoutes user={user} />
         </main>
 
         <SiteFooter />

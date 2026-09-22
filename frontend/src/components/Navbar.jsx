@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 import DesktopNav from './navbar/DesktopNav'
 import MobileNav from './navbar/MobileNav'
 
-export default function Navbar({ darkMode, setDarkMode, user, logout }) {
+export default function Navbar({ user, logout }) {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
@@ -30,10 +30,8 @@ export default function Navbar({ darkMode, setDarkMode, user, logout }) {
       }}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <DesktopNav darkMode={darkMode} setDarkMode={setDarkMode} user={user} onLogout={logout} />
+        <DesktopNav user={user} onLogout={logout} />
         <MobileNav
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
           user={user}
           mobileOpen={mobileOpen}
           setMobileOpen={setMobileOpen}

@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import NavLinks from './NavLinks'
-import ThemeToggle from './ThemeToggle'
 import NotificationBell from './NotificationBell'
 import ProfileDropdown from './ProfileDropdown'
 import { privateNavLinks, publicNavLinks } from './navConfig'
 import BrandMark from '../common/BrandMark'
 
-export default function DesktopNav({ darkMode, setDarkMode, user, onLogout }) {
+export default function DesktopNav({ user, onLogout }) {
   const links = user ? privateNavLinks : publicNavLinks
 
   return (
@@ -27,8 +26,6 @@ export default function DesktopNav({ darkMode, setDarkMode, user, onLogout }) {
       </nav>
 
       <div className="flex items-center gap-2.5">
-        <ThemeToggle darkMode={darkMode} onToggle={() => setDarkMode((prev) => !prev)} />
-
         {!user && (
           <>
             <Link

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import {
   Settings as SettingsIcon, User, Lock, Eye, Bell, Shield,
   Link as LinkIcon, Users, Trash2, Check, AlertTriangle,
-  Loader2, Sun, Moon, Sparkles, Monitor, Palette, Globe, MapPin
+  Loader2, Sparkles, Palette, Globe, MapPin
 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -56,7 +56,7 @@ const SettingsCard = ({ id, title, description, icon: Icon, iconColor = '#22c55e
   );
 };
 
-export default function Settings({ darkMode, setDarkMode }) {
+export default function Settings() {
   const { user: authUser } = useContext(AuthContext);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +76,6 @@ export default function Settings({ darkMode, setDarkMode }) {
 
   // Toggles State
   const [preferences, setPreferences] = useState({
-    theme: darkMode ? 'dark' : 'light',
     accentColor: 'green',
     emailNotifications: true,
     pushNotifications: false,
@@ -91,10 +90,6 @@ export default function Settings({ darkMode, setDarkMode }) {
     autoJoinGroups: true,
     invitePreferences: 'anyone'
   });
-
-  useEffect(() => {
-    setPreferences(prev => ({ ...prev, theme: darkMode ? 'dark' : 'light' }));
-  }, [darkMode]);
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -138,16 +133,6 @@ export default function Settings({ darkMode, setDarkMode }) {
 
   const handlePreferenceChange = (key, val) => {
     setPreferences({ ...preferences, [key]: val });
-    if (key === 'theme') {
-      if (val === 'dark') {
-        setDarkMode(true);
-      } else if (val === 'light') {
-        setDarkMode(false);
-      } else if (val === 'system') {
-        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        setDarkMode(systemPrefersDark);
-      }
-    }
   };
 
   const handleSaveGeneral = async (e) => {
@@ -360,39 +345,8 @@ export default function Settings({ darkMode, setDarkMode }) {
 
             {/* ─ Section 2: Appearance ─ */}
             <div id="appearance">
-              <SettingsCard id="appearance" title="Appearance Settings" description="Customize themes and highlights." icon={Palette} iconColor="#3b82f6">
-                <div className="space-y-6">
-                  {/* Theme Select */}
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Choose Theme</h4>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { id: 'dark', label: 'Dark Mode', icon: Moon, activeBg: 'bg-slate-900 border-white/20' },
-                        { id: 'light', label: 'Light Mode', icon: Sun, activeBg: 'bg-white text-slate-900 border-slate-300' },
-                        { id: 'system', label: 'System Defaults', icon: Monitor, activeBg: 'bg-slate-900/50 border-white/10' }
-                      ].map(t => {
-                        const Icon = t.icon;
-                        const isSelected = preferences.theme === t.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => handlePreferenceChange('theme', t.id)}
-                            className={`p-4 rounded-xl border text-center flex flex-col items-center gap-2 transition-all ${
-                              isSelected
-                                ? `${t.activeBg} border-brand-500 ring-2 ring-brand-500/30`
-                                : 'border-white/[0.05] bg-white/[0.01] text-slate-500 hover:text-slate-300'
-                            }`}
-                          >
-                            <Icon size={18} />
-                            <span className="text-xs font-bold">{t.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Accent Highlight Color */}
+              <SettingsCard id="appearance" title="Appearance Settings" description="Customize highlights." icon={Palette} iconColor="#3b82f6">
+                <div className="space-y-6">                  {/* Accent Highlight Color */}
                   <div className="space-y-3">
                     <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Accent Highlight Color</h4>
                     <div className="flex gap-4 flex-wrap">
