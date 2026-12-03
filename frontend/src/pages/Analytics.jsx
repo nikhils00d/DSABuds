@@ -241,10 +241,10 @@ export default function Analytics() {
         </div>
 
         {/* ══ HEATMAP & PERFORMANCE CHARTS ══════════════════ */}
-        <div className="grid lg:grid-cols-[1.6fr_1fr] gap-6">
+        <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-6">
           
           {/* Consistency Heatmap */}
-          <div className="rounded-2xl p-6 flex flex-col justify-between"
+          <div className="min-w-0 rounded-2xl p-4 sm:p-6 flex flex-col justify-between"
             style={{ background: 'linear-gradient(145deg, #111827 0%, #0d1424 100%)', border: '1px solid rgba(255,255,255,0.07)' }}>
             <div className="mb-4">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
@@ -252,7 +252,7 @@ export default function Analytics() {
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">Daily LeetCode submission counts</p>
             </div>
-            <ActivityHeatmap calendar={calendar} />
+            <ActivityHeatmap calendar={calendar} fitWidth />
           </div>
 
           {/* Consistency Score Circular Progress */}

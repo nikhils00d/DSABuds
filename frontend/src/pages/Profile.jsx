@@ -3,14 +3,14 @@ import {
   Activity, AlertTriangle, Link as LinkIcon, Edit2, Briefcase,
   Calendar, Trophy, Flame, Loader2, CheckCircle2, Lock, Star,
   Award, Target, GitBranch, BarChart3, Clock, Sparkles,
-  Users, ArrowRight, Shield,
+  Users, ArrowRight, ArrowUpRight, Shield,
 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { motion, useInView } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import PracticeLoader from '../components/common/PracticeLoader';
 import { ActivityHeatmap, WeeklyActivity, DailyProblem, CoinWallet, LeetCodeStatus } from '../components/leetcode/Insights';
-import { activityStats, calendarDays } from '../components/leetcode/data';
+import { activityStats, calendarDays, dayKey, previousSolvedProblem } from '../components/leetcode/data';
 
 /* ── animation helpers ─────────────────────────────────── */
 const fadeUp = {
@@ -375,6 +375,13 @@ const Profile = () => {
   const [recentActivity, setRecentActivity] = useState([]);
   const [insight, setInsight] = useState(null);
   const [syncError, setSyncError] = useState('');
+  const [reviewedDay, setReviewedDay] = useState(null);
+  const [today, setToday] = useState(() => dayKey(Date.now()));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(dayKey(Date.now())), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Edit Profile State — exactly as original
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -398,6 +405,7 @@ const Profile = () => {
       if (res.ok) {
         const data = await res.json();
         setUserData(data);
+        setReviewedDay(localStorage.getItem('dsabuds_reviewed_day_' + data._id));
         setEditFormData({
           username: data.username || '',
           leetcodeUsername: data.leetcodeUsername || '',
@@ -515,6 +523,8 @@ const Profile = () => {
 
   /* ── derived display data ── */
   const game = insight?.game || userData.game;
+  const reviewProblem = previousSolvedProblem(insight?.recentSubmissions, today);
+  const reviewDate = reviewProblem ? dayKey(Number(reviewProblem.timestamp) * 1000) : null;
   const stats = insight && activityStats(calendarDays(insight.calendar, 365));
   const consistency = insight && activityStats(calendarDays(insight.calendar, 14)).rate;
   const milestones = ACHIEVEMENTS.map((achievement, index) => ({
@@ -777,7 +787,7 @@ const Profile = () => {
                           <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">Active</span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-slate-500 mb-3">
-                          <span className="flex items-center gap-1"><Trophy size={10} className="text-amber-400" /> {group.groupFund || 0} coins in fund</span>
+                          <span className="flex items-center gap-1"><Trophy size={10} className="text-amber-400" /> Daily group coins: +1 or −1</span>
                         </div>
                         <Link to={`/groups/${group._id}`}
                           className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-brand-400 hover:text-white hover:bg-brand-500 transition-all"
@@ -845,18 +855,40 @@ const Profile = () => {
                 <div className="space-y-2">
                   {[
                     { label: 'Solve 1 problem', done: game.solvedToday },
-                    { label: 'Review yesterday\'s solution', done: false },
-                    { label: 'Study a new concept', done: false },
+                    { label: 'Review your last solution', done: reviewedDay === today },
                   ].map(({ label, done }) => (
                     <div key={label} className="flex items-center gap-2.5 p-2.5 rounded-xl"
                       style={{ background: done ? 'rgba(34,197,94,0.06)' : 'rgba(255,255,255,0.03)', border: `1px solid ${done ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.05)'}` }}>
-                      <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${done ? 'bg-brand-500' : 'border border-slate-600'}`}>
+                      <div aria-hidden="true" className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${done ? 'bg-brand-500' : 'border border-slate-600'}`}>
                         {done && <CheckCircle2 size={12} className="text-white" />}
                       </div>
                       <span className={`text-xs font-medium ${done ? 'text-brand-400 line-through opacity-70' : 'text-slate-300'}`}>{label}</span>
+                      <span className="sr-only">{done ? 'Completed' : 'Incomplete'}</span>
                     </div>
                   ))}
                 </div>
+                <section aria-labelledby="review-last-problem" className="mt-4 border-t border-white/10 pt-4">
+                  <h3 id="review-last-problem" className="mb-2 text-xs font-semibold text-slate-400">Review a previous problem</h3>
+                  {reviewProblem ? (
+                    <a href={`https://leetcode.com/problems/${encodeURIComponent(reviewProblem.titleSlug)}/`}
+                      target="_blank" rel="noreferrer"
+                      onClick={() => {
+                        setReviewedDay(today);
+                        localStorage.setItem('dsabuds_reviewed_day_' + userData._id, today);
+                      }}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-brand-500/20 bg-brand-500/5 p-3 text-sm text-brand-400 hover:bg-brand-500/10 hover:text-brand-300 focus-visible:ring-2 focus-visible:ring-brand-400">
+                      <span className="min-w-0">
+                        <span className="block break-words font-semibold">{reviewProblem.title}</span>
+                        <time dateTime={reviewDate} className="mt-1 block text-xs text-slate-400">Solved {reviewDate} UTC</time>
+                      </span>
+                      <ArrowUpRight size={15} className="shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      {lcUsername ? 'No accepted submission from before today in your synced activity.' : 'Link LeetCode to find a problem to review.'}
+                    </p>
+                  )}
+                </section>
               </SectionCard>
             </motion.div>
 

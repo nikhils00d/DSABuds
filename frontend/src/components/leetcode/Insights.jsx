@@ -6,7 +6,7 @@ import { api, calendarDays } from './data'
 const monthFormat = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
 const colors = ['#1e293b', '#14532d', '#15803d', '#22c55e', '#86efac']
 
-export function ActivityHeatmap({ calendar }) {
+export function ActivityHeatmap({ calendar, fitWidth = false }) {
   if (!calendar) return <p className="text-sm text-slate-400">LeetCode activity is unavailable.</p>
   const days = calendarDays(calendar, 365)
   const leading = new Date(days[0].date).getUTCDay()
@@ -14,20 +14,27 @@ export function ActivityHeatmap({ calendar }) {
     date.endsWith('-01') ? [{ label: monthFormat.format(new Date(date)), column: Math.floor((index + leading) / 7) + 1 }] : []
   )
   const columns = Math.ceil((days.length + leading) / 7)
+  const gridTemplateColumns = 'repeat(' + columns + ', ' + (fitWidth ? 'minmax(0, 1fr)' : '0.625rem') + ')'
+  const gridWidth = fitWidth ? 'w-full gap-x-0.5 sm:gap-x-1' : 'w-max gap-x-1'
   return (
     <div>
-      <div className="overflow-x-auto pb-2">
-        <div aria-hidden="true" className="mb-1 grid w-max gap-x-1 text-[10px] text-slate-400"
-          style={{ gridTemplateColumns: 'repeat(' + columns + ', 0.625rem)' }}>
-          {months.map(month => <span key={month.column} style={{ gridColumn: month.column }}>{month.label}</span>)}
+      <div className={fitWidth ? 'pb-2' : 'overflow-x-auto pb-2'}>
+        <div aria-hidden="true" className={`mb-1 grid text-slate-400 ${fitWidth ? 'text-[8px] sm:text-[10px]' : 'text-[10px]'} ${gridWidth}`}
+          style={{ gridTemplateColumns }}>
+          {months.map(month => (
+            <span key={month.column} className={fitWidth && month.column >= columns - 1 ? 'justify-self-end' : 'justify-self-start'}
+              style={{ gridColumn: month.column }}>{month.label}</span>
+          ))}
         </div>
-        <div className="grid w-max grid-flow-col grid-rows-7 gap-1" aria-label="LeetCode submissions for the last 365 UTC days">
+        <div className={`grid grid-flow-col grid-rows-7 ${gridWidth} ${fitWidth ? 'gap-y-0.5 sm:gap-y-1' : 'gap-y-1'}`}
+          style={{ gridTemplateColumns }} aria-label="LeetCode submissions for the last 365 UTC days">
           {Array.from({ length: leading }, (_, index) => <span key={index} />)}
           {days.map(({ date, submissions }) => {
             const intensity = submissions === 0 ? 0 : submissions <= 2 ? 1 : submissions <= 5 ? 2 : submissions <= 9 ? 3 : 4
             const label = date + ' · ' + submissions + ' submissions'
             return <span key={date} title={label} aria-label={label} role="img"
-              className="h-2.5 w-2.5 rounded-sm" style={{ background: colors[intensity] }} />
+              className={fitWidth ? 'aspect-square w-full rounded-[2px]' : 'h-2.5 w-2.5 rounded-sm'}
+              style={{ background: colors[intensity] }} />
           })}
         </div>
       </div>

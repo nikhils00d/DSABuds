@@ -27,5 +27,6 @@ const dailyActivitySchema = new mongoose.Schema({
 
 // Ensure unique entry per user per day
 dailyActivitySchema.index({ userId: 1, date: 1 }, { unique: true });
+dailyActivitySchema.index({ date: 1 });
 
 module.exports = mongoose.model('DailyActivity', dailyActivitySchema);

@@ -41,8 +41,9 @@ const userSchema = new mongoose.Schema({
     default: 0
   },
   coins: { type: Number, default: 100 },
+  buddyCoinRewards: { type: Map, of: Boolean, select: false },
+  groupCoinAdjustments: { type: Map, of: Boolean, select: false },
   coinFines: { type: Number, default: 0 },
-  coinContributions: { type: Map, of: Number, default: () => ({}) },
   gameRevision: { type: Number, default: 0 },
   gameStart: String,
   lastSettledDay: String,

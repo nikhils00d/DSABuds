@@ -149,7 +149,7 @@ function GroupCard({ group, delay = 0 }) {
         </span>
       </div>
 
-      <p className="text-xs text-slate-400">{group.groupFund || 0} coins in the group fund</p>
+      <p className="text-xs text-slate-400">Everyone solves: +1 coin each. Anyone misses: −1 each.</p>
       <Link
         to={`/groups/${group._id}`}
         className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-brand-400 hover:text-white hover:bg-brand-500 transition-all duration-200"
@@ -274,10 +274,6 @@ export default function Dashboard() {
             const group = await api('/api/groups/' + data.joinedGroups[0]._id)
             if (active) {
               setLeaders(group.leaderboard)
-              setUserData(previous => ({
-                ...previous,
-                joinedGroups: previous.joinedGroups.map(item => item._id === group._id ? { ...item, groupFund: group.groupFund } : item),
-              }))
             }
           } catch {
             if (active) setLeaders([])
@@ -434,14 +430,14 @@ export default function Dashboard() {
             else setUserData(previous => ({ ...previous, game: updated }))
           }} />
         </div>
-        <div className="grid lg:grid-cols-[1.6fr_1fr] gap-4">
+        <div className="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
             <Card
               title="Consistency Calendar"
               subtitle="Daily LeetCode submission counts"
               icon={Calendar} iconColor="#22c55e"
             >
-              <ActivityHeatmap calendar={insight?.calendar} />
+              <ActivityHeatmap calendar={insight?.calendar} fitWidth />
             </Card>
           </motion.div>
 
@@ -456,7 +452,10 @@ export default function Dashboard() {
           </motion.div>
         </div>
 
-        <BuddyPanel userId={userData._id} refreshKey={insight?.solvedToday} />
+        <BuddyPanel userId={userData._id} refreshKey={insight?.solvedToday} onCoinsChange={coins => {
+          if (insight) setInsight(previous => ({ ...previous, game: { ...previous.game, coins } }))
+          else setUserData(previous => ({ ...previous, game: { ...previous.game, coins } }))
+        }} />
 
         <Card title="Group Leaderboard" subtitle="Ranked by DSABuds streak" icon={Trophy} iconColor="#f59e0b">
           {leaders.length ? <ol className="space-y-2">{leaders.slice(0, 5).map((member, index) => (

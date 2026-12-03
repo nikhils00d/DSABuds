@@ -19,6 +19,19 @@ export async function api(path, options = {}) {
 const DAY = 86400000
 export const dayKey = time => new Date(time).toISOString().slice(0, 10)
 
+export function previousSolvedProblem(submissions = [], today) {
+  const cutoff = Date.parse(today) / 1000
+  let latest
+  for (const submission of submissions) {
+    const timestamp = Number(submission.timestamp)
+    if (submission.titleSlug && timestamp > 0 && timestamp < cutoff &&
+        (!latest || timestamp > Number(latest.timestamp))) {
+      latest = submission
+    }
+  }
+  return latest
+}
+
 export function calendarDays(calendar, length, end = Date.now()) {
   return Array.from({ length }, (_, index) => {
     const date = dayKey(end - (length - 1 - index) * DAY)

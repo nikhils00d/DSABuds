@@ -2,6 +2,7 @@ const User = require('../models/User');
 const Group = require('../models/Group');
 const DailyActivity = require('../models/DailyActivity');
 const { dayKey, shiftDay, recordSolves, RECENT_LIMIT } = require('./leetcodeService');
+const { settleBuddyRewards } = require('./buddyRewardService');
 
 const RESTORE_COST = 100;
 
@@ -14,12 +15,16 @@ function streakEndingOn(days, day) {
   return streak;
 }
 
+function currentGameStreak(days, today) {
+  const end = days[today]?.status === 'solved' ? today : shiftDay(today, -1);
+  return streakEndingOn(days, end);
+}
+
 function gameSummary(user, today = dayKey()) {
   const days = Object.fromEntries(user.gameDays || []);
-  const end = days[today]?.status === 'solved' ? today : shiftDay(today, -1);
   return {
     coins: user.coins,
-    streak: user.gameStart ? streakEndingOn(days, end) : user.streak,
+    streak: user.gameStart ? currentGameStreak(days, today) : user.streak,
     solvedToday: days[today]?.status === 'solved',
     missedDays: user.missedDays,
     coinFines: user.coinFines,
@@ -39,6 +44,12 @@ async function syncGame(userId, leetcodeUsername, profile, today = dayKey()) {
   let user = await User.findById(userId);
   if (!user || user.leetcodeUsername !== leetcodeUsername) return null;
   await recordSolves(user, profile.recentSubmissions);
+  try {
+    const submissionDays = profile.recentSubmissions.map(submission => dayKey(Number(submission.timestamp) * 1000));
+    await settleBuddyRewards(userId, today, submissionDays);
+  } catch (error) {
+    console.error('Buddy rewards could not be settled:', error.message);
+  }
 
   const lastDay = shiftDay(today, -1);
   const oldestVisible = profile.recentSubmissions.length >= RECENT_LIMIT
@@ -57,8 +68,6 @@ async function syncGame(userId, leetcodeUsername, profile, today = dayKey()) {
       dayKey(activity.date),
       new Set(activity.solvedQuestions.map(question => question.titleSlug).filter(Boolean)).size,
     ]));
-    const groups = await Group.find({ members: userId }).select('_id createdAt').sort({ createdAt: 1, _id: 1 }).limit(1);
-    const group = groups[0];
     const days = Object.fromEntries(user.gameDays || []);
     if (!user.gameStart) {
       const prior = await DailyActivity.find({
@@ -71,7 +80,6 @@ async function syncGame(userId, leetcodeUsername, profile, today = dayKey()) {
         expected = shiftDay(expected, -1);
       }
     }
-    const contributions = Object.fromEntries(user.coinContributions || []);
     let coins = user.coins;
     let missedDays = user.gameStart ? user.missedDays : 0;
     let coinFines = user.coinFines;
@@ -93,10 +101,6 @@ async function syncGame(userId, leetcodeUsername, profile, today = dayKey()) {
         coins -= fine;
         coinFines += fine;
         days[day] = { status: 'missed', fine };
-        if (group && (!group.createdAt || day >= dayKey(group.createdAt))) {
-          const groupId = String(group._id);
-          contributions[groupId] = (contributions[groupId] || 0) + fine;
-        }
       }
     }
 
@@ -106,7 +110,7 @@ async function syncGame(userId, leetcodeUsername, profile, today = dayKey()) {
       {
         $set: {
           gameStart: start, lastSettledDay: lastDay, gameDays: days,
-          coins, missedDays, coinFines, coinContributions: contributions, streak,
+          coins, missedDays, coinFines, streak,
         },
         $inc: { gameRevision: 1 },
       },
@@ -137,17 +141,8 @@ async function restoreDay(userId, day) {
 }
 
 async function groupsForUser(userId) {
-  const groups = await Group.find({ members: userId }).sort({ createdAt: 1, _id: 1 }).lean();
-  return Promise.all(groups.map(async group => ({ ...group, groupFund: await groupCoins(group._id) })));
+  return Group.find({ members: userId }).select('groupName groupCode members createdBy createdAt updatedAt')
+    .sort({ createdAt: 1, _id: 1 }).lean();
 }
 
-async function groupCoins(groupId) {
-  const field = `coinContributions.${groupId}`;
-  const result = await User.aggregate([
-    { $match: { [field]: { $exists: true } } },
-    { $group: { _id: null, coins: { $sum: `$${field}` } } },
-  ]);
-  return result[0]?.coins || 0;
-}
-
-module.exports = { gameSummary, syncGame, restoreDay, groupsForUser, groupCoins };
+module.exports = { currentGameStreak, gameSummary, syncGame, restoreDay, groupsForUser };

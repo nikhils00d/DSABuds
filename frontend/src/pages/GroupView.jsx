@@ -2,7 +2,7 @@ import PracticeLoader from '../components/common/PracticeLoader'
 import { motion, useInView } from 'framer-motion'
 import {
   Trophy, TrendingUp, AlertCircle, Copy, ArrowLeft,
-  Edit2, Check, X, Users, Flame, Shield, Star, Zap,
+  Edit2, Check, X, Users, Flame, Shield, Star,
   Clock, CheckCircle2, Crown, Activity, Hash, BarChart3,
   Share2, Link as LinkIcon, Calendar, Target, GitBranch,
   ChevronRight, Sparkles,
@@ -199,10 +199,10 @@ function LeaderRow({ member, index, isMe, delay }) {
         </div>
       </div>
 
-      {/* XP */}
+      {/* Weekly solves */}
       <div className="text-center hidden md:block shrink-0 w-16">
-        <p className="text-[10px] text-slate-600 uppercase font-semibold mb-0.5">XP</p>
-        <span className="text-sm font-bold text-blue-400">{(member.streak || 0) * 20}</span>
+        <p className="text-[10px] text-slate-600 uppercase font-semibold mb-0.5">Solved</p>
+        <span className="text-sm font-bold text-blue-400">{member.solved ?? '—'}</span>
       </div>
 
       {/* Fine */}
@@ -409,8 +409,9 @@ export default function GroupView() {
   }
 
   const memberCount = group.leaderboard?.length || 0
-  const fundCoins = group.groupFund || 0
+  const latestCoinDay = group.latestCoinDay
   const maxStreak = Math.max(0, ...(group.leaderboard?.map(member => member.streak || 0) || []))
+  const weeklySolved = group.leaderboard?.reduce((total, member) => total + (member.solved || 0), 0) || 0
 
   return (
     <div className="min-h-screen bg-[#0B1120] pt-[72px] pb-24">
@@ -508,7 +509,6 @@ export default function GroupView() {
                 )}
                 <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
                   <span className="flex items-center gap-1"><Users size={12} /> {memberCount} members</span>
-                  <span className="flex items-center gap-1"><Trophy size={12} className="text-amber-400" /> Fund {fundCoins} coins</span>
                   <span className="flex items-center gap-1 text-brand-400"><Flame size={12} /> Top streak: {maxStreak} days</span>
                 </div>
               </div>
@@ -572,18 +572,24 @@ export default function GroupView() {
           />
           <StatCard
             icon={Flame}   iconColor="#f97316" iconBg="rgba(249,115,22,0.12)"
-            label="Top Streak"   value={maxStreak}       suffix=" days" trend="+2 wk" delay={0.07}
+            label="Top Streak"   value={maxStreak}       suffix=" days" delay={0.07}
             accentBorder="rgba(249,115,22,0.2)"
           />
           <StatCard
             icon={BarChart3} iconColor="#3b82f6" iconBg="rgba(59,130,246,0.12)"
-            label="Problems Solved" value={memberCount * 8} suffix="" trend="This week" delay={0.14}
+            label="Problems Solved" value={weeklySolved} suffix="" trend="Last 7 UTC days" delay={0.14}
           />
-          <StatCard
-            icon={Trophy}  iconColor="#f59e0b" iconBg="rgba(245,158,11,0.12)"
-            label="Group Fund"   value={fundCoins}       suffix=" coins" trend="Collected"  delay={0.21}
-            accentBorder={fundCoins > 0 ? 'rgba(245,158,11,0.2)' : undefined}
-          />
+          <Card className="p-5">
+            <h2 className="flex items-center gap-2 font-semibold text-white"><Trophy size={16} className="text-amber-400" /> Daily Group Coins</h2>
+            <p className="mt-3 text-xs leading-relaxed text-slate-300">
+              Everyone solves: +1 coin each. Anyone misses: −1 each.
+            </p>
+            {latestCoinDay ? (
+              <p className="mt-2 text-xs text-slate-400">
+                {latestCoinDay.day} UTC · {latestCoinDay.adjustment > 0 ? '+1' : '−1'} coin per member
+              </p>
+            ) : <p className="mt-2 text-xs text-slate-400">Settled after each UTC day.</p>}
+          </Card>
         </motion.div>
 
         {/* ── Leaderboard + Weekly Challenge ── */}
@@ -595,8 +601,7 @@ export default function GroupView() {
               <CardHeader
                 icon={Trophy} iconColor="#f59e0b"
                 title="Leaderboard"
-                subtitle="Ranked by streak + consistency"
-                action={<span className="text-xs text-slate-600 font-medium">This Week</span>}
+                subtitle="Ranked by current streak, then fewest coin fines. Solves shown for the last 7 UTC days."
               />
 
               {group.leaderboard && group.leaderboard.length > 0 ? (
@@ -743,7 +748,7 @@ export default function GroupView() {
                           </span>
                           <span>·</span>
                           <span className="flex items-center gap-0.5 text-blue-400">
-                            <Zap size={9} />{(member.streak || 0) * 20} XP
+                            <Target size={9} />{member.solved ?? '—'} solved
                           </span>
                           {(member.coinFines || 0) > 0 && (
                             <>

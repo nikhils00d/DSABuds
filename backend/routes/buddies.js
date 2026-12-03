@@ -2,8 +2,10 @@ const express = require('express');
 const crypto = require('crypto');
 const auth = require('../middleware/authMiddleware');
 const Buddy = require('../models/Buddy');
+const User = require('../models/User');
 const DailyActivity = require('../models/DailyActivity');
 const { dayKey, shiftDay } = require('../services/leetcodeService');
+const { settleBuddyRewards } = require('../services/buddyRewardService');
 
 const router = express.Router();
 router.use(auth);
@@ -70,10 +72,35 @@ router.post('/join', async (req, res) => {
       { $set: { partner: req.user.id, pairKey, startedOn: dayKey() } },
     );
     if (!joined) return res.status(409).json({ message: 'This invite has already been used.' });
-    return res.json({ message: 'Buddy joined.' });
+    let coins;
+    try {
+      await settleBuddyRewards(req.user.id);
+      const user = await User.findById(req.user.id).select('coins').lean();
+      coins = user?.coins;
+    } catch (error) {
+      console.error('Buddy rewards could not be settled after join:', error.message);
+    }
+    return res.json({ message: 'Buddy joined.', coins });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ message: 'You are already buddies with this player.' });
     throw error;
+  }
+});
+
+router.delete('/:id', async (req, res) => {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid buddy ID.' });
+  }
+  try {
+    await Buddy.deleteOne({
+      _id: req.params.id,
+      partner: { $ne: null },
+      $or: [{ owner: req.user.id }, { partner: req.user.id }],
+    });
+    return res.sendStatus(204);
+  } catch (error) {
+    console.error('Could not remove buddy:', error.message);
+    return res.status(500).json({ message: 'Could not remove this buddy. Please try again.' });
   }
 });
 

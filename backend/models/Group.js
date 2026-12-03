@@ -16,11 +16,12 @@ const groupSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   }],
-  groupFund: {
-    type: Number,
-    default: 0,
-    select: false
-  },
+  lastGroupDay: String,
+  membershipChanges: [new mongoose.Schema({
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    effectiveOn: { type: String, required: true },
+    joined: { type: Boolean, required: true },
+  }, { _id: false })],
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

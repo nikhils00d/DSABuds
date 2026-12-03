@@ -1,136 +1,139 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Crown, ArrowRight, Flame, Trophy, Zap, Target, Medal, Users } from 'lucide-react'
+import { Crown, Flame, Calendar, Target } from 'lucide-react'
+import PracticeLoader from '../components/common/PracticeLoader'
+import { api } from '../components/leetcode/data'
 
-const podium = [
-  { rank: 1, name: 'Aarav Mehta', streak: 31, solved: 184, xp: 4620, badge: 'Gold', glow: 'from-yellow-400/40 to-amber-500/10' },
-  { rank: 2, name: 'Riya Jain', streak: 28, solved: 171, xp: 4300, badge: 'Silver', glow: 'from-slate-300/30 to-slate-500/10' },
-  { rank: 3, name: 'Kabir Shah', streak: 24, solved: 165, xp: 4040, badge: 'Bronze', glow: 'from-orange-400/30 to-orange-600/10' },
+const podiumStyles = [
+  'from-yellow-400/30 to-amber-500/10',
+  'from-slate-300/25 to-slate-500/10',
+  'from-orange-400/25 to-orange-600/10',
 ]
 
-const leaderboard = [
-  { rank: 4, name: 'Ananya Rao', streak: 21, solved: 152, xp: 3760, delta: '+4' },
-  { rank: 5, name: 'You', streak: 19, solved: 148, xp: 3640, delta: '+2' },
-  { rank: 6, name: 'Dev Gupta', streak: 17, solved: 141, xp: 3510, delta: '+1' },
-  { rank: 7, name: 'Meera Nair', streak: 16, solved: 136, xp: 3380, delta: '+3' },
-]
+function MemberName({ member }) {
+  return (
+    <>
+      <span className="break-words font-bold text-white">{member.username}</span>
+      {member.isYou && <span className="ml-2 inline-block rounded-full bg-brand-500/20 px-2 py-0.5 text-[10px] font-semibold text-brand-300">You</span>}
+    </>
+  )
+}
 
-const insights = [
-  { label: 'Weekly top movers', value: '8', detail: 'Members gained 3+ places this week' },
-  { label: 'Challenge finish rate', value: '78%', detail: 'Active sprints closed on time' },
-  { label: 'Streak leaders', value: '19', detail: 'Users with 14+ active days' },
-]
+function RankingRow({ member }) {
+  return (
+    <li className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-4 last:border-b-0 sm:px-6 ${member.isYou ? 'bg-brand-500/10' : ''}`}>
+      <span className="w-8 text-sm font-bold text-slate-400">#{member.rank}</span>
+      <div className="min-w-0 text-sm">
+        <MemberName member={member} />
+        <p className="mt-0.5 text-xs text-slate-400">{member.streak} {member.streak === 1 ? 'day' : 'days'} streak</p>
+      </div>
+      <span className="text-right text-sm font-semibold tabular-nums text-slate-200">{member.solved} solved</span>
+    </li>
+  )
+}
 
 export default function Leaderboard() {
+  const [board, setBoard] = useState(null)
+  const [error, setError] = useState('')
+  const [request, setRequest] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api('/api/leaderboard', { signal: controller.signal }).then(data => {
+      if (!Array.isArray(data.entries) || !data.summary) throw new Error('The leaderboard is unavailable.')
+      if (!controller.signal.aborted) setBoard(data)
+    }).catch(error => {
+      if (!controller.signal.aborted) setError(error.message)
+    })
+    return () => controller.abort()
+  }, [request])
+
+  const entries = board?.entries || []
+
   return (
     <div className="min-h-screen bg-[#0b1120] px-4 pb-20 pt-[96px] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <header className="max-w-3xl">
-          <span className="inline-flex rounded-full border border-brand-500/30 bg-brand-500/10 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-brand-300">
-            Leaderboard
-          </span>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">Friendly competition that rewards consistency, not only volume.</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-300">
-            Track streaks, solved counts, and challenge wins in a rank board that keeps momentum visible across the group.
+      <div className="mx-auto max-w-6xl space-y-8">
+        <header>
+          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">Community Leaderboard</h1>
+          <p className="mt-3 max-w-2xl text-slate-300">
+            Ranked by current DSABuds streak, then by distinct problems solved over the last 7 UTC days.
           </p>
         </header>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          {insights.map((item) => (
-            <article key={item.label} className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{item.label}</p>
-              <p className="mt-3 text-3xl font-extrabold text-white">{item.value}</p>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.detail}</p>
-            </article>
-          ))}
-        </section>
-
-        <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.02] p-6 backdrop-blur-xl">
-            <div className="flex items-center gap-2 text-brand-300">
-              <Crown className="h-4 w-4" />
-              <span className="text-xs font-semibold uppercase tracking-wider">Top rankings</span>
-            </div>
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              {podium.map((member) => (
-                <motion.article
-                  key={member.rank}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`rounded-3xl border border-white/[0.08] bg-gradient-to-b ${member.glow} p-5 text-center`}
-                >
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.12] bg-[#08101e] text-2xl font-extrabold text-white">
-                    {member.rank}
-                  </div>
-                  <h3 className="mt-4 text-lg font-bold text-white">{member.name}</h3>
-                  <p className="mt-1 text-xs uppercase tracking-wider text-slate-400">{member.badge}</p>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-xs text-slate-300">
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-2">
-                      <Flame className="mx-auto h-4 w-4 text-orange-400" />
-                      <p className="mt-1 font-semibold text-white">{member.streak}</p>
-                      <p>streak</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-2">
-                      <Target className="mx-auto h-4 w-4 text-brand-300" />
-                      <p className="mt-1 font-semibold text-white">{member.solved}</p>
-                      <p>solved</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-2">
-                      <Zap className="mx-auto h-4 w-4 text-amber-300" />
-                      <p className="mt-1 font-semibold text-white">{member.xp}</p>
-                      <p>xp</p>
-                    </div>
-                  </div>
-                </motion.article>
-              ))}
-            </div>
-
-            <div className="mt-6 overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.03]">
-              {leaderboard.map((member, index) => (
-                <div key={member.rank} className={`grid grid-cols-[72px_1fr_auto_auto] items-center gap-3 border-b border-white/[0.06] px-4 py-4 last:border-b-0 ${member.name === 'You' ? 'bg-brand-500/10' : ''}`}>
-                  <div className="text-center text-sm font-bold text-slate-400">#{member.rank}</div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-white">{member.name}</span>
-                      {member.name === 'You' ? <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-bold text-white">YOU</span> : null}
-                    </div>
-                    <p className="text-xs text-slate-500">Streak {member.streak} days</p>
-                  </div>
-                  <div className="text-right text-sm font-semibold text-slate-200">{member.solved} solved</div>
-                  <div className="text-right text-sm font-semibold text-brand-300">{member.delta}</div>
+        {error ? (
+          <div role="alert" className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-slate-300">
+            <p>{error}</p>
+            <button type="button" className="mt-3 text-sm font-semibold text-brand-300 hover:underline"
+              onClick={() => { setError(''); setRequest(previous => previous + 1) }}>
+              Try again
+            </button>
+          </div>
+        ) : !board ? (
+          <div className="py-12"><PracticeLoader label="Loading the leaderboard…" /></div>
+        ) : !entries.length ? (
+          <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-slate-300">
+            <h2 className="font-bold text-white">No ranked players yet</h2>
+            <p className="mt-2 text-sm">Players appear after DSABuds syncs an accepted LeetCode submission or a current streak.</p>
+            <Link to="/profile" className="mt-4 inline-block text-sm font-semibold text-brand-300 hover:underline">Go to your profile</Link>
+          </section>
+        ) : (
+          <>
+            <dl className="grid gap-4 sm:grid-cols-3">
+              {[
+                ['Ranked players', board.summary.players],
+                ['Member solves · 7 days', board.summary.solved],
+                ['Top current streak', board.summary.longestCurrentStreak + ' days'],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <dt className="text-sm text-slate-400">{label}</dt>
+                  <dd className="mt-2 text-3xl font-extrabold tabular-nums text-white">{value}</dd>
                 </div>
               ))}
-            </div>
-          </div>
+            </dl>
 
-          <aside className="space-y-4">
-            <div className="rounded-3xl border border-brand-400/25 bg-brand-500/10 p-6 shadow-[0_0_30px_rgba(74,222,128,0.12)]">
-              <div className="flex items-center gap-2 text-brand-300">
-                <Trophy className="h-4 w-4" />
-                <span className="text-xs font-semibold uppercase tracking-wider">Weekly objective</span>
+            <section aria-labelledby="top-rankings" className="rounded-3xl border border-white/10 bg-white/[0.03] p-4 sm:p-6">
+              <h2 id="top-rankings" className="flex items-center gap-2 font-bold text-white">
+                <Crown size={18} className="text-amber-300" /> Top rankings
+              </h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                {entries.slice(0, 3).map(member => (
+                  <motion.article key={member.rank} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                    className={`min-w-0 rounded-2xl border border-white/10 bg-gradient-to-b p-4 text-center ${podiumStyles[member.rank - 1]}`}>
+                    <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-950/70 text-lg font-extrabold text-white">#{member.rank}</div>
+                    <h3 className="my-4"><MemberName member={member} /></h3>
+                    <dl className="grid grid-cols-3 gap-1.5 text-xs text-slate-300">
+                      {[
+                        { label: 'Streak', value: member.streak, icon: Flame, color: 'text-orange-400' },
+                        { label: 'Solved', value: member.solved, icon: Target, color: 'text-brand-300' },
+                        { label: 'Active days', value: member.activeDays, icon: Calendar, color: 'text-sky-300' },
+                      ].map(({ label, value, icon: Icon, color }) => (
+                        <div key={label} className="rounded-lg bg-slate-950/35 px-1 py-2">
+                          <dt><Icon size={15} className={`mx-auto mb-1 ${color}`} aria-hidden="true" />{label}</dt>
+                          <dd className="mt-1 font-bold text-white">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </motion.article>
+                ))}
               </div>
-              <h2 className="mt-3 text-2xl font-bold text-white">Solve 25 problems and hold a 5-day streak.</h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">The leaderboard boosts momentum when the goal is clear, public, and reset on a predictable cadence.</p>
-              <Link to="/dashboard" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#08101e] hover:bg-slate-100">
-                Review your plan
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
 
-            <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-6">
-              <div className="flex items-center gap-2 text-brand-300">
-                <Medal className="h-4 w-4" />
-                <span className="text-xs font-semibold uppercase tracking-wider">Ranking signals</span>
-              </div>
-              <ul className="mt-4 space-y-3 text-sm text-slate-300">
-                <li className="flex items-start gap-3"><Flame className="mt-0.5 h-4 w-4 text-orange-400" /> Streak consistency contributes more than single-day bursts.</li>
-                <li className="flex items-start gap-3"><Users className="mt-0.5 h-4 w-4 text-brand-300" /> Group activity lifts placement through shared progress.</li>
-                <li className="flex items-start gap-3"><Zap className="mt-0.5 h-4 w-4 text-amber-300" /> Bonus points reward challenge completion and review cadence.</li>
-              </ul>
-            </div>
-          </aside>
-        </section>
+              {entries.length > 3 && (
+                <ol start="4" className="mt-5 overflow-hidden rounded-2xl border border-white/10">
+                  {entries.slice(3).map(member => <RankingRow key={member.rank} member={member} />)}
+                </ol>
+              )}
+              {board.you?.rank > entries.length && (
+                <ul aria-label="Your ranking" className="mt-4 rounded-2xl border border-brand-500/25">
+                  <RankingRow member={board.you} />
+                </ul>
+              )}
+              {!board.you && (
+                <p className="mt-4 text-sm text-slate-400">Sync your LeetCode activity from <Link to="/profile" className="font-semibold text-brand-300 hover:underline">your profile</Link> to appear here.</p>
+              )}
+            </section>
+          </>
+        )}
       </div>
     </div>
   )

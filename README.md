@@ -11,8 +11,9 @@ DSAbuds is a full-stack, web-based DSA (Data Structures and Algorithms) accounta
 * **Group Management:** Create private accountability groups or join existing ones using unique invite codes.
 * **Automated Activity Tracking:** A robust backend cron service automatically syncs real-time LeetCode activity daily to track practice streaks.
 * **Buddy Streaks:** Create or join an invite-only pair. Both buddies need an accepted problem on the same UTC day. Players can have multiple buddies and can join one group.
-* **Streak Coins:** Players start with 100 coins. The first distinct accepted LeetCode problem each UTC day earns 10 coins, and each extra problem earns 5. Coin fines increase by 10 for each consecutive missed day, can take the balance below zero, and go to the group fund when applicable. Spend 100 coins to restore a missed day. LeetCode’s daily challenge is featured on the dashboard and profile, and any accepted problem can satisfy the daily goal.
-* **Live Leaderboards:** A dynamic UI displaying real-time member progress, current streaks, and group fund contributions.
+* **Streak Coins:** Players start with 100 coins. The first distinct accepted LeetCode problem each UTC day earns 10 coins, and each extra problem earns 5. Coin fines increase by 10 for each consecutive missed day, can take the balance below zero. Spend 100 coins to restore a missed day. LeetCode’s daily challenge is featured on the dashboard and profile, and any accepted problem can satisfy the daily goal.
+* **Daily Group Coins:** After each UTC day, every member earns 1 coin if everyone solved a problem. Any confirmed miss deducts 1 coin from each member for that day. Group changes take effect for coin settlement the following UTC day. Personal streak penalties are separate.
+* **Live Leaderboards:** A dynamic UI displaying real-time member progress, current streaks, and weekly solve counts.
 * **Profile Customization:** User avatar uploads and profile management.
 
 ## 🛠️ Tech Stack
