@@ -1,6 +1,7 @@
+import PracticeLoader from '../components/common/PracticeLoader'
 import React, { useState, useEffect, useContext } from 'react';
 import {
-  Settings as SettingsIcon, User, Lock, Eye, Bell, Shield,
+  Settings as SettingsIcon, User, Lock, Eye, Bell, Shield, Star, Code2, Briefcase,
   Link as LinkIcon, Users, Trash2, Check, AlertTriangle,
   Loader2, Sparkles, Palette, Globe, MapPin
 } from 'lucide-react';
@@ -184,12 +185,7 @@ export default function Settings() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-300 flex items-center justify-center pt-[72px]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-            <Loader2 size={36} className="text-brand-500" />
-          </motion.div>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">Loading configurations…</p>
-        </div>
+        <PracticeLoader label="Loading settings…" />
       </div>
     );
   }
@@ -389,7 +385,7 @@ export default function Settings() {
                     { key: 'pushNotifications', label: 'Desktop Push Notifications', desc: 'Receive in-app alerts on streaks.' },
                     { key: 'weeklyReports', label: 'Weekly Summary Reports', desc: 'Receive weekend performance breakdown sheets.' },
                     { key: 'achievementAlerts', label: 'Achievement Alert Banners', desc: 'Alert when a milestone is completed.' },
-                    { key: 'fineAlerts', label: 'Fine Overdue Alerts', desc: 'Send warnings when streak miss triggers penalties.' },
+                    { key: 'fineAlerts', label: 'Missed Streak Alerts', desc: 'Send warnings when streak miss triggers penalties.' },
                     { key: 'groupActivity', label: 'Group Chat activity flags', desc: 'Alert when a peer updates leader standings.' }
                   ].map(item => (
                     <div key={item.key} className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-white/[0.04] bg-white/[0.005]">
@@ -554,7 +550,7 @@ export default function Settings() {
                 <div className="space-y-3 pt-2">
                   {[
                     { label: 'Reset Coding Progress', desc: 'Clear all solved counts, streaks, and XP points. This action is irreversible.', trigger: () => alert('Confirming reset progress...') },
-                    { label: 'Leave All Groups', desc: 'Remove user from all accountability folders. Fines will double if you re-join.', trigger: () => alert('Leaving all groups...') },
+                    { label: 'Manage Group Membership', desc: 'Leave your current accountability group from its group page.', trigger: () => window.location.assign('/dashboard') },
                     { label: 'Delete Account', desc: 'Delete credentials and details from the DB. This will terminate streak entries.', trigger: () => alert('Deleting account...') }
                   ].map(action => (
                     <div key={action.label} className="flex items-center justify-between gap-4 p-3.5 rounded-xl border border-red-500/10 bg-red-500/[0.01]">

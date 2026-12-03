@@ -1,14 +1,16 @@
+import PracticeLoader from '../components/common/PracticeLoader'
 import { motion, useInView } from 'framer-motion'
 import {
-  Trophy, TrendingUp, AlertCircle, Copy, ArrowLeft, Loader2,
+  Trophy, TrendingUp, AlertCircle, Copy, ArrowLeft,
   Edit2, Check, X, Users, Flame, Shield, Star, Zap,
   Clock, CheckCircle2, Crown, Activity, Hash, BarChart3,
   Share2, Link as LinkIcon, Calendar, Target, GitBranch,
   ChevronRight, Sparkles,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState, useEffect, useContext, useRef } from 'react'
 import { AuthContext } from '../context/AuthContext'
+import { api } from '../components/leetcode/data'
 
 /* ── animation presets ──────────────────────────────── */
 const fadeUp = {
@@ -208,11 +210,11 @@ function LeaderRow({ member, index, isMe, delay }) {
         <p className="text-[10px] text-slate-600 uppercase font-semibold mb-0.5">Fine</p>
         <div
           className={`flex items-center justify-center gap-1 text-sm font-bold ${
-            (member.totalFine || 0) > 0 ? 'text-red-400' : 'text-brand-400'
+            (member.coinFines || 0) > 0 ? 'text-red-400' : 'text-brand-400'
           }`}
         >
-          {(member.totalFine || 0) > 0 && <AlertCircle size={10} />}
-          ₹{member.totalFine || 0}
+          {(member.coinFines || 0) > 0 && <AlertCircle size={10} />}
+          {member.coinFines || 0} coins
         </div>
       </div>
     </motion.div>
@@ -282,15 +284,6 @@ function WeeklyChallenge() {
 }
 
 /* ── mock activity feed ─────────────────────────────── */
-const MOCK_ACTIVITY = [
-  { icon: CheckCircle2, color: '#22c55e', bg: 'rgba(34,197,94,0.1)',  text: 'Rahul solved Course Schedule', time: '12 min ago' },
-  { icon: Trophy,       color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', text: 'Sumit reached a 20-day streak 🏆', time: '1 hr ago' },
-  { icon: AlertCircle,  color: '#ef4444', bg: 'rgba(239,68,68,0.1)',  text: 'Aman received a ₹20 fine', time: '2 hr ago' },
-  { icon: Zap,          color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', text: 'Group completed weekly graph goal ⚡', time: '3 hr ago' },
-  { icon: CheckCircle2, color: '#22c55e', bg: 'rgba(34,197,94,0.1)',  text: 'Priya solved Number of Islands', time: '5 hr ago' },
-]
-
-/* ── group achievements ─────────────────────────────── */
 const GROUP_ACHIEVEMENTS = [
   { emoji: '🔥', label: '7-Day Group Streak',   gradient: 'from-orange-500 to-red-500',   unlocked: true  },
   { emoji: '🏆', label: 'Top 10 Group',          gradient: 'from-amber-400 to-orange-500', unlocked: false },
@@ -305,6 +298,7 @@ const GROUP_ACHIEVEMENTS = [
 ════════════════════════════════════════════════════════ */
 export default function GroupView() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { user } = useContext(AuthContext)
 
   /* ── original state — untouched ── */
@@ -314,6 +308,19 @@ export default function GroupView() {
   const [copied, setCopied] = useState(false)
   const [isEditingName, setIsEditingName] = useState(false)
   const [newName, setNewName] = useState('')
+  const [leaveError, setLeaveError] = useState('')
+  const [leaving, setLeaving] = useState(false)
+
+  async function leaveGroup() {
+    setLeaving(true)
+    try {
+      await api('/api/groups/' + id + '/leave', { method: 'POST' })
+      navigate('/dashboard')
+    } catch (error) {
+      setLeaveError(error.message)
+      setLeaving(false)
+    }
+  }
 
   /* ── original fetch — untouched ── */
   useEffect(() => {
@@ -374,12 +381,7 @@ export default function GroupView() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0B1120] flex items-center justify-center pt-[72px]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-            <Loader2 size={36} className="text-brand-500" />
-          </motion.div>
-          <p className="text-slate-500 text-sm">Loading group workspace…</p>
-        </div>
+        <PracticeLoader label="Loading your group…" />
       </div>
     )
   }
@@ -407,8 +409,8 @@ export default function GroupView() {
   }
 
   const memberCount = group.leaderboard?.length || 0
-  const totalFine = group.groupFund || 0
-  const maxStreak = Math.max(...(group.leaderboard?.map(m => m.streak || 0) || [0]))
+  const fundCoins = group.groupFund || 0
+  const maxStreak = Math.max(0, ...(group.leaderboard?.map(member => member.streak || 0) || []))
 
   return (
     <div className="min-h-screen bg-[#0B1120] pt-[72px] pb-24">
@@ -506,7 +508,7 @@ export default function GroupView() {
                 )}
                 <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
                   <span className="flex items-center gap-1"><Users size={12} /> {memberCount} members</span>
-                  <span className="flex items-center gap-1"><Trophy size={12} className="text-amber-400" /> Fund ₹{totalFine}</span>
+                  <span className="flex items-center gap-1"><Trophy size={12} className="text-amber-400" /> Fund {fundCoins} coins</span>
                   <span className="flex items-center gap-1 text-brand-400"><Flame size={12} /> Top streak: {maxStreak} days</span>
                 </div>
               </div>
@@ -536,6 +538,10 @@ export default function GroupView() {
                 </button>
               </div>
 
+              <button type="button" disabled={leaving} onClick={leaveGroup} className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white">
+                {leaving ? 'Leaving…' : 'Leave Group'}
+              </button>
+              {leaveError && <p role="alert" className="text-xs text-red-300">{leaveError}</p>}
               {/* Share button */}
               <button
                 className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:text-white transition-all"
@@ -575,8 +581,8 @@ export default function GroupView() {
           />
           <StatCard
             icon={Trophy}  iconColor="#f59e0b" iconBg="rgba(245,158,11,0.12)"
-            label="Group Fund"   value={totalFine}       prefix="₹" trend="Collected"  delay={0.21}
-            accentBorder={totalFine > 0 ? 'rgba(245,158,11,0.2)' : undefined}
+            label="Group Fund"   value={fundCoins}       suffix=" coins" trend="Collected"  delay={0.21}
+            accentBorder={fundCoins > 0 ? 'rgba(245,158,11,0.2)' : undefined}
           />
         </motion.div>
 
@@ -739,10 +745,10 @@ export default function GroupView() {
                           <span className="flex items-center gap-0.5 text-blue-400">
                             <Zap size={9} />{(member.streak || 0) * 20} XP
                           </span>
-                          {(member.totalFine || 0) > 0 && (
+                          {(member.coinFines || 0) > 0 && (
                             <>
                               <span>·</span>
-                              <span className="text-red-400">₹{member.totalFine}</span>
+                              <span className="text-red-400">{member.coinFines} coins</span>
                             </>
                           )}
                         </div>
@@ -765,30 +771,23 @@ export default function GroupView() {
               <CardHeader
                 icon={Activity} iconColor="#22c55e"
                 title="Recent Activity"
-                subtitle="Live group feed"
+                subtitle="Latest streak and coin activity"
                 action={<span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">Live</span>}
               />
               <div className="space-y-1">
-                {MOCK_ACTIVITY.map(({ icon: Icon, color, bg, text, time }, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, x: -12 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.07, duration: 0.4 }}
-                    className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.025] transition-colors group"
-                  >
-                    <div
-                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ background: bg }}
-                    >
-                      <Icon size={13} color={color} strokeWidth={2.5} />
+                {!group.recentEvents?.length && <p className="text-sm text-slate-400">No group activity recorded yet.</p>}
+                {group.recentEvents?.map(event => (
+                  <div key={event.userId + ':' + event.date} className="flex items-start gap-3 rounded-xl p-2.5">
+                    <Activity size={16} className="mt-0.5 shrink-0 text-brand-400" />
+                    <div>
+                      <p className="text-sm text-slate-300">
+                        {event.username} {event.status === 'solved'
+                          ? 'earned ' + event.reward + ' coins'
+                          : event.status === 'restored' ? 'restored a missed day' : 'lost ' + event.fine + ' coins for a missed day'}
+                      </p>
+                      <time className="text-xs text-slate-500" dateTime={event.date}>{event.date}</time>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-slate-300 font-medium leading-snug truncate">{text}</p>
-                      <p className="text-[10px] text-slate-600 mt-0.5">{time}</p>
-                    </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </Card>
@@ -800,12 +799,12 @@ export default function GroupView() {
               <CardHeader
                 icon={AlertCircle} iconColor="#ef4444"
                 title="Fine Tracker"
-                subtitle="Individual fine status"
+                subtitle="Coins deducted for missed days"
               />
               {group.leaderboard && group.leaderboard.length > 0 ? (
                 <div className="space-y-2">
                   {group.leaderboard.map((member, i) => {
-                    const hasFine = (member.totalFine || 0) > 0
+                    const hasFine = (member.coinFines || 0) > 0
                     const isMe = user && member._id === user.id
                     return (
                       <motion.div
@@ -844,17 +843,17 @@ export default function GroupView() {
                             {isMe && <span className="text-[9px] px-1 py-0.5 rounded bg-brand-500/20 text-brand-400 shrink-0">you</span>}
                           </div>
                           <p className="text-[10px] text-slate-600">
-                            {hasFine ? `${Math.ceil((member.totalFine || 0) / 10)} day${Math.ceil((member.totalFine || 0) / 10) !== 1 ? 's' : ''} missed` : 'No missed days'}
+                            {(member.missedDays || 0) + ' consecutive misses'}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
                           <div className={`text-sm font-extrabold ${hasFine ? 'text-red-400' : 'text-brand-400'}`}>
-                            {hasFine ? `₹${member.totalFine}` : '✓ Clear'}
+                            {hasFine ? `${member.coinFines} coins` : '✓ Clear'}
                           </div>
                           <div
                             className={`text-[9px] font-semibold mt-0.5 ${hasFine ? 'text-red-400' : 'text-brand-400'}`}
                           >
-                            {hasFine ? 'Pending' : 'Paid'}
+                            {hasFine ? 'Collected' : 'No coin fines'}
                           </div>
                         </div>
                       </motion.div>

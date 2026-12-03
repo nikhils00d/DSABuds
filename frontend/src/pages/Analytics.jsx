@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
-  TrendingUp, Calendar, BarChart3, Clock, Star, Zap, Award, Target,
-  Flame, Users, Trophy, Shield, ArrowUpRight, ArrowDownRight, Download,
-  Filter, Brain, AlertCircle, CheckCircle2, ChevronRight, Play, Sparkles,
-  Info, HelpCircle, Code2, BookOpen, Loader2, Lock
+  TrendingUp, Calendar, BarChart3, Star, Award, Target, Flame, Trophy, Shield,
+  ArrowUpRight, ArrowDownRight, Download, Brain, Code2, Lock, Activity, Sparkles,
 } from 'lucide-react';
-
-import { AuthContext } from '../context/AuthContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip,
-  CartesianGrid, PieChart, Pie, Cell
-} from 'recharts';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell } from 'recharts';
+import PracticeLoader from '../components/common/PracticeLoader';
+import { ActivityHeatmap, LeetCodeStatus } from '../components/leetcode/Insights';
+import { api, activityStats, calendarDays, dayKey } from '../components/leetcode/data';
 
 /* ── Animation variants ── */
 const fadeUp = {
@@ -22,7 +18,6 @@ const fadeUp = {
     transition: { duration: 0.6, delay: d, ease: [0.22, 1, 0.36, 1] },
   }),
 };
-const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.08 } } };
 
 /* ── Quick Stat Card Component ── */
 const StatCard = ({ icon: Icon, iconColor, iconBg, label, value, trend, trendUp = true, delay = 0 }) => {
@@ -42,7 +37,7 @@ const StatCard = ({ icon: Icon, iconColor, iconBg, label, value, trend, trendUp 
         style={{ background: `linear-gradient(90deg, transparent, ${iconColor}50, transparent)` }} />
 
       <div className="flex items-center justify-between mb-4">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: iconBg }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: iconBg || iconColor + "1a" }}>
           <Icon size={18} color={iconColor} strokeWidth={2} />
         </div>
         {trend && (
@@ -66,163 +61,101 @@ const StatCard = ({ icon: Icon, iconColor, iconBg, label, value, trend, trendUp 
   );
 };
 
-/* ── GitHub Style Heatmap ── */
-function ContributionHeatmap({ streak = 0 }) {
-  const weeks = 26;
-  const days = weeks * 7;
-  const today = new Date();
-
-  const cells = useMemo(() => {
-    return Array.from({ length: days }, (_, i) => {
-      const date = new Date(today);
-      date.setDate(today.getDate() - (days - 1 - i));
-      const daysAgo = days - 1 - i;
-      const solved = daysAgo < streak
-        ? Math.random() > 0.1
-        : daysAgo < streak + 8
-        ? Math.random() > 0.6
-        : Math.random() > 0.85;
-      const intensity = solved ? Math.floor(Math.random() * 3) + 1 : 0;
-      return { date, intensity };
-    });
-  }, [streak]);
-
-  const colors = ['rgba(255,255,255,0.04)', '#14532d', '#16a34a', '#22c55e', '#4ade80'];
-
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid gap-1 min-w-[500px]" style={{ gridTemplateColumns: `repeat(${weeks}, 1fr)` }}>
-        {Array.from({ length: weeks }, (_, w) =>
-          Array.from({ length: 7 }, (_, d) => {
-            const cell = cells[w * 7 + d];
-            return (
-              <div
-                key={`${w}-${d}`}
-                title={`${cell.date.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })}`}
-                className="w-3.5 h-3.5 rounded-sm cursor-pointer hover:ring-1 hover:ring-brand-400 transition-all"
-                style={{ background: colors[cell.intensity] }}
-              />
-            );
-          })
-        )}
-      </div>
-      <div className="flex items-center gap-1.5 mt-3 justify-end text-[10px] text-slate-500">
-        <span>Less</span>
-        {colors.map((c, i) => (
-          <div key={i} className="w-2.5 h-2.5 rounded-sm" style={{ background: c }} />
-        ))}
-        <span>More</span>
-      </div>
-    </div>
-  );
-}
-
-/* ── Mock Data for charts based on selected date filter ── */
-const MOCK_CHART_DATA = {
-  '7 Days': [
-    { name: 'Mon', Solved: 3, Hours: 1.2, Rate: 65 },
-    { name: 'Tue', Solved: 5, Hours: 2.0, Rate: 80 },
-    { name: 'Wed', Solved: 2, Hours: 1.0, Rate: 50 },
-    { name: 'Thu', Solved: 7, Hours: 3.2, Rate: 88 },
-    { name: 'Fri', Solved: 4, Hours: 1.8, Rate: 75 },
-    { name: 'Sat', Solved: 6, Hours: 2.5, Rate: 82 },
-    { name: 'Sun', Solved: 1, Hours: 0.5, Rate: 90 }
-  ],
-  '30 Days': [
-    { name: 'Wk 1', Solved: 18, Hours: 8.5, Rate: 72 },
-    { name: 'Wk 2', Solved: 22, Hours: 11.2, Rate: 78 },
-    { name: 'Wk 3', Solved: 15, Hours: 7.0, Rate: 68 },
-    { name: 'Wk 4', Solved: 25, Hours: 12.8, Rate: 85 }
-  ],
-  '90 Days': [
-    { name: 'Month 1', Solved: 64, Hours: 32.5, Rate: 74 },
-    { name: 'Month 2', Solved: 72, Hours: 38.0, Rate: 79 },
-    { name: 'Month 3', Solved: 88, Hours: 45.2, Rate: 84 }
-  ],
-  'All Time': [
-    { name: 'Q1', Solved: 120, Hours: 65.0, Rate: 70 },
-    { name: 'Q2', Solved: 145, Hours: 80.5, Rate: 76 },
-    { name: 'Q3', Solved: 190, Hours: 95.0, Rate: 81 },
-    { name: 'Q4', Solved: 230, Hours: 110.8, Rate: 86 }
-  ]
-};
-
-const TOPIC_DISTRIBUTION = [
-  { name: 'Arrays', value: 45, color: '#3b82f6' },
-  { name: 'Trees', value: 38, color: '#10b981' },
-  { name: 'Graphs', value: 32, color: '#f59e0b' },
-  { name: 'Dynamic Programming', value: 28, color: '#ef4444' },
-  { name: 'Greedy', value: 24, color: '#a855f7' },
-  { name: 'Binary Search', value: 20, color: '#ec4899' },
-  { name: 'Linked List', value: 18, color: '#06b6d4' },
-  { name: 'Heap / Stack / Queue', value: 15, color: '#8b5cf6' }
-];
-
-const ACHIEVEMENTS = [
-  { label: 'Consistency King', emoji: '⚡', desc: '90%+ consistency rate over 14 days', progress: 100, unlocked: true },
-  { label: '50 Day Streak', emoji: '🔥', desc: 'Keep a streak alive for 50 days', progress: 46, unlocked: false },
-  { label: 'Graph Explorer', emoji: '📈', desc: 'Solve 25+ Graph Problems', progress: 100, unlocked: true },
-  { label: 'Algorithm Master', emoji: '🏆', desc: 'Solve 200 problems total', progress: 75, unlocked: false }
-];
-
 export default function Analytics() {
-  const { user } = useContext(AuthContext);
   const [userData, setUserData] = useState(null);
   const [leetcodeSync, setLeetcodeSync] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [syncError, setSyncError] = useState('');
   const [loading, setLoading] = useState(true);
   const [dateFilter, setDateFilter] = useState('7 Days');
-  const [activeDataset, setActiveDataset] = useState('Solved'); // 'Solved' | 'Hours' | 'Rate'
+  const [activeDataset, setActiveDataset] = useState('Submissions');
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState('');
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
+    let active = true;
+    async function load() {
       try {
-        const token = localStorage.getItem('dsabuds_token');
-        if (!token) return;
-        
-        const res = await fetch('/api/auth/me', {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setUserData(data);
-          
-          if (data.leetcodeUsername) {
-            const lcRes = await fetch('/api/leetcode/sync', {
-              headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (lcRes.ok) {
-              const lcData = await lcRes.json();
-              setLeetcodeSync(lcData);
-              if (lcData.streak !== undefined) {
-                setUserData(prev => ({ ...prev, streak: lcData.streak }));
-              }
-            }
+        const data = await api('/api/auth/me');
+        if (!active) return;
+        setUserData(data);
+        if (data.leetcodeUsername) {
+          try {
+            const insight = await api('/api/leetcode/sync');
+            if (active) setLeetcodeSync(insight);
+          } catch (error) {
+            if (active) setSyncError(error.message);
           }
         }
-      } catch (err) {
-        console.error('Failed to load analytics', err);
+      } catch (error) {
+        if (active) setLoadError(error.message);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
-    };
-    fetchAnalytics();
+    }
+    load();
+    return () => { active = false; };
   }, []);
 
-  const streak = userData?.streak || 0;
+  const allTime = dateFilter === 'All Time';
+  const needsHistory = leetcodeSync?.activeYears?.some(year => year < new Date().getUTCFullYear() - 1);
+
+  useEffect(() => {
+    if (!allTime || !needsHistory || history) return;
+    let active = true;
+    api('/api/leetcode/history').then(data => {
+      if (active) setHistory(data);
+    }).catch(error => {
+      if (active) setHistoryError(error.message);
+    });
+    return () => { active = false; };
+  }, [allTime, needsHistory, history]);
+
+  const historyPending = allTime && needsHistory && !history;
+  const calendar = leetcodeSync?.calendar;
+  const allCalendar = { ...history?.calendar, ...calendar };
+  const knownDates = Object.keys(allCalendar).sort();
+  const firstActiveDay = knownDates.find(date => allCalendar[date] > 0) || dayKey(Date.now());
+  const elapsedDays = Math.max(1, 1 + Math.floor((Date.parse(dayKey(Date.now())) - Date.parse(firstActiveDay)) / 86400000));
+  const days = calendar && !historyPending
+    ? calendarDays(allTime ? allCalendar : calendar, allTime ? elapsedDays : Number.parseInt(dateFilter, 10))
+    : [];
+  const stats = days.length ? activityStats(days) : null;
+  const yearStats = calendar && activityStats(calendarDays(calendar, 365));
   const leetcodeUser = userData?.leetcodeUsername || 'Not connected';
-  const solvedCount = leetcodeSync?.totalSolved || 38;
-
-  // Process data for charts
-  const performanceData = useMemo(() => MOCK_CHART_DATA[dateFilter], [dateFilter]);
-
-  const pieData = useMemo(() => [
-    { name: 'Easy', value: Math.max(5, Math.round(solvedCount * 0.45)), color: '#22c55e' },
-    { name: 'Medium', value: Math.max(3, Math.round(solvedCount * 0.40)), color: '#f59e0b' },
-    { name: 'Hard', value: Math.max(1, Math.round(solvedCount * 0.15)), color: '#ef4444' }
-  ], [solvedCount]);
+  const solvedCount = leetcodeSync?.solved.All;
+  const monthly = new Map();
+  if (allTime) {
+    for (const day of days) {
+      const month = day.date.slice(0, 7);
+      const totals = monthly.get(month) || { name: month, Submissions: 0, 'Active Days': 0 };
+      totals.Submissions += day.submissions;
+      totals['Active Days'] += Number(day.submissions > 0);
+      monthly.set(month, totals);
+    }
+  }
+  const performanceData = allTime ? [...monthly.values()] : days.map(day => ({
+    name: day.date, Submissions: day.submissions, 'Active Days': Number(day.submissions > 0),
+  }));
+  const pieData = [
+    { name: 'Easy', value: leetcodeSync?.solved.Easy ?? 0, color: '#22c55e' },
+    { name: 'Medium', value: leetcodeSync?.solved.Medium ?? 0, color: '#f59e0b' },
+    { name: 'Hard', value: leetcodeSync?.solved.Hard ?? 0, color: '#ef4444' },
+  ];
+  const topics = leetcodeSync?.topics.slice(0, 8) || [];
+  const graphSolved = leetcodeSync?.topics.find(topic => topic.tagSlug === 'graph')?.problemsSolved;
+  const milestoneInputs = [
+    { label: 'Consistency King', emoji: '★', desc: '90% active days over 14 days', value: calendar && activityStats(calendarDays(calendar, 14)).rate, goal: 90 },
+    { label: '50 Day Streak', emoji: '🔥', desc: 'Stay active 50 days in a row', value: yearStats?.longest, goal: 50 },
+    { label: 'Graph Explorer', emoji: '◆', desc: 'Solve 25 graph problems', value: graphSolved, goal: 25 },
+    { label: 'Algorithm Master', emoji: '🏆', desc: 'Solve 200 LeetCode problems', value: solvedCount, goal: 200 },
+  ];
+  const milestones = milestoneInputs.map(item => ({
+    ...item, progress: Math.min(100, Math.round(100 * (item.value || 0) / item.goal)), unlocked: item.value >= item.goal,
+  }));
 
   const handleExport = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ userData, leetcodeSync }));
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ leetcodeUsername: userData.leetcodeUsername, dateFilter, days, stats, leetcodeSync }, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute("download", `dsabuds_analytics_${dateFilter.replace(' ', '_').toLowerCase()}.json`);
@@ -234,12 +167,7 @@ export default function Analytics() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0B1120] flex items-center justify-center pt-[72px]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-            <Loader2 size={36} className="text-brand-500" />
-          </motion.div>
-          <p className="text-slate-500 text-sm">Gathering insights…</p>
-        </div>
+        <PracticeLoader label="Gathering LeetCode insights…" />
       </div>
     );
   }
@@ -249,8 +177,8 @@ export default function Analytics() {
       <div className="min-h-screen bg-[#0B1120] flex items-center justify-center pt-[72px] px-4">
         <div className="text-center">
           <Shield size={48} className="text-slate-700 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-          <p className="text-slate-500">Sign in to view your detailed metrics.</p>
+          <h2 className="text-2xl font-bold text-white mb-2">Analytics unavailable</h2>
+          <p className="text-slate-500">{loadError || 'Sign in to view your detailed metrics.'}</p>
         </div>
       </div>
     );
@@ -278,7 +206,7 @@ export default function Analytics() {
               {['7 Days', '30 Days', '90 Days', 'All Time'].map(f => (
                 <button
                   key={f}
-                  onClick={() => setDateFilter(f)}
+                  onClick={() => { setDateFilter(f); setHistoryError(''); }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     dateFilter === f ? 'bg-brand-500 text-white shadow-lg shadow-brand-500/25' : 'text-slate-400 hover:text-white'
                   }`}
@@ -290,7 +218,7 @@ export default function Analytics() {
 
             {/* Export Button */}
             <button
-              onClick={handleExport}
+              onClick={handleExport} disabled={!leetcodeSync || historyPending}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-300 hover:text-white transition-all text-xs font-semibold"
             >
               <Download size={14} /> Export JSON
@@ -299,39 +227,17 @@ export default function Analytics() {
         </div>
 
         {/* ══ QUICK STATS GRID ══════════════════════════════ */}
+        <LeetCodeStatus username={userData.leetcodeUsername} error={syncError} />
+        {historyPending && <p role="status" className="text-sm text-slate-400">{historyError || 'Loading your complete LeetCode calendar…'}</p>}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard
-            icon={Target} iconColor="#22c55e" iconBg="rgba(34,197,94,0.1)"
-            label="Problems Solved" value={solvedCount} trend="+8 this week" trendUp
-          />
-          <StatCard
-            icon={Flame} iconColor="#f97316" iconBg="rgba(249,115,22,0.1)"
-            label="Current Streak" value={streak} trend="Personal Max" trendUp
-          />
-          <StatCard
-            icon={Trophy} iconColor="#3b82f6" iconBg="rgba(59,130,246,0.1)"
-            label="Longest Streak" value={Math.max(streak, 14)} trend="Top 12%" trendUp
-          />
-          <StatCard
-            icon={TrendingUp} iconColor="#f59e0b" iconBg="rgba(245,158,11,0.1)"
-            label="Acceptance Rate" value="76%" trend="Good Standing" trendUp
-          />
-          <StatCard
-            icon={Clock} iconColor="#8b5cf6" iconBg="rgba(139,92,246,0.1)"
-            label="Coding Hours" value="18.5 hrs" trend="+3.2 hrs" trendUp
-          />
-          <StatCard
-            icon={Zap} iconColor="#ec4899" iconBg="rgba(236,72,153,0.1)"
-            label="XP Earned" value={`${solvedCount * 25} XP`} trend="+150 XP" trendUp
-          />
-          <StatCard
-            icon={Users} iconColor="#06b6d4" iconBg="rgba(6,182,212,0.1)"
-            label="Average Solved" value="2.8 / day" trend="consistent" trendUp
-          />
-          <StatCard
-            icon={Shield} iconColor="#a855f7" iconBg="rgba(168,85,247,0.1)"
-            label="Global Rank" value="#12,450" trend="top 15%" trendUp
-          />
+          <StatCard icon={Target} iconColor="#22c55e" label="LeetCode Problems Solved · Lifetime" value={solvedCount ?? '—'} />
+          <StatCard icon={Flame} iconColor="#f97316" label="Current Activity Streak · Days" value={yearStats?.current ?? '—'} />
+          <StatCard icon={Trophy} iconColor="#3b82f6" label="Longest Activity Streak · Last 365 Days" value={yearStats?.longest ?? '—'} />
+          <StatCard icon={TrendingUp} iconColor="#f59e0b" label="LeetCode Acceptance Rate" value={leetcodeSync?.acceptanceRate == null ? '—' : leetcodeSync.acceptanceRate + '%'} />
+          <StatCard icon={Calendar} iconColor="#8b5cf6" label={'Active Days · ' + dateFilter} value={stats?.active ?? '—'} />
+          <StatCard icon={Activity} iconColor="#ec4899" label={'Submissions · ' + dateFilter} value={stats?.submissions ?? '—'} />
+          <StatCard icon={Activity} iconColor="#06b6d4" label="Submissions / Active Day" value={stats?.intensity ?? '—'} />
+          <StatCard icon={Shield} iconColor="#a855f7" label="LeetCode Global Rank" value={leetcodeSync?.ranking > 0 ? '#' + leetcodeSync.ranking.toLocaleString() : '—'} />
         </div>
 
         {/* ══ HEATMAP & PERFORMANCE CHARTS ══════════════════ */}
@@ -344,9 +250,9 @@ export default function Analytics() {
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Calendar size={16} className="text-brand-400" /> Consistency Calendar
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Every solved problem makes you stronger.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Daily LeetCode submission counts</p>
             </div>
-            <ContributionHeatmap streak={streak} />
+            <ActivityHeatmap calendar={calendar} />
           </div>
 
           {/* Consistency Score Circular Progress */}
@@ -356,7 +262,7 @@ export default function Analytics() {
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Star size={16} className="text-amber-400" /> Consistency Rating
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Based on weekly activity metrics</p>
+              <p className="text-xs text-slate-500 mt-0.5">Share of days with a LeetCode submission in the selected period</p>
             </div>
             
             <div className="flex flex-col items-center py-4">
@@ -367,17 +273,17 @@ export default function Analytics() {
                     cx="56" cy="56" r="48" fill="none" stroke="#22c55e" strokeWidth="8"
                     strokeDasharray={2 * Math.PI * 48}
                     initial={{ strokeDashoffset: 2 * Math.PI * 48 }}
-                    whileInView={{ strokeDashoffset: 2 * Math.PI * 48 * (1 - 0.92) }}
+                    animate={{ strokeDashoffset: 2 * Math.PI * 48 * (1 - (stats?.rate ?? 0) / 100) }}
                     viewport={{ once: true }}
                     transition={{ duration: 1.2, ease: "easeOut" }}
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-2xl font-black text-white">92%</span>
-                  <span className="text-[10px] text-brand-400 font-bold uppercase tracking-wider">Excellent</span>
+                  <span className="text-2xl font-black text-white">{stats ? stats.rate + '%' : '—'}</span>
+                  <span className="text-[10px] text-brand-400 font-bold uppercase tracking-wider">{stats ? 'Grade ' + stats.grade : 'Unavailable'}</span>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500 mt-4 text-center">Your weekly consistency score is <strong>higher than 88%</strong> of active members.</p>
+              <p className="text-[11px] text-slate-500 mt-4 text-center">Grade thresholds: A ≥ 90%, B ≥ 75%, C ≥ 60%, D ≥ 40%, E below 40%.</p>
             </div>
           </div>
         </div>
@@ -394,12 +300,12 @@ export default function Analytics() {
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
                   <TrendingUp size={16} className="text-brand-400" /> Performance Trend
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Visualize your habits over time</p>
+                <p className="text-xs text-slate-500 mt-0.5">{allTime ? 'Monthly totals across your LeetCode history' : 'Daily totals in the selected period'}</p>
               </div>
 
               {/* Toggles */}
               <div className="flex gap-1 bg-slate-900/60 p-0.5 rounded-lg border border-white/[0.05]">
-                {['Solved', 'Hours', 'Rate'].map(ds => (
+                {['Submissions', 'Active Days'].map(ds => (
                   <button
                     key={ds}
                     onClick={() => setActiveDataset(ds)}
@@ -423,8 +329,8 @@ export default function Analytics() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
-                  <XAxis dataKey="name" stroke="#64748b" tickLine={false} />
-                  <YAxis stroke="#64748b" tickLine={false} />
+                  <XAxis dataKey="name" stroke="#64748b" tickLine={false} minTickGap={24} />
+                  <YAxis stroke="#64748b" allowDecimals={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#111827', borderColor: 'rgba(255,255,255,0.08)', borderRadius: '12px' }}
                     labelStyle={{ color: '#94a3b8', fontWeight: 'bold' }}
@@ -432,9 +338,9 @@ export default function Analytics() {
                   <Line
                     type="monotone"
                     dataKey={activeDataset}
-                    stroke={activeDataset === 'Solved' ? '#22c55e' : activeDataset === 'Hours' ? '#3b82f6' : '#f59e0b'}
+                    stroke={activeDataset === 'Submissions' ? '#22c55e' : '#3b82f6'}
                     strokeWidth={3}
-                    dot={{ r: 4 }}
+                    dot={performanceData.length <= 30 ? { r: 4 } : false}
                     activeDot={{ r: 6 }}
                   />
                 </LineChart>
@@ -471,7 +377,7 @@ export default function Analytics() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-extrabold text-white">{solvedCount}</span>
+                <span className="text-xl font-extrabold text-white">{solvedCount ?? '—'}</span>
                 <span className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">Total Solved</span>
               </div>
             </div>
@@ -479,7 +385,7 @@ export default function Analytics() {
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
               {pieData.map(d => (
                 <div key={d.name} className="p-2 rounded-xl" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <div className="font-bold text-white">{d.value}</div>
+                  <div className="font-bold text-white">{solvedCount == null ? '—' : d.value}</div>
                   <div className="text-[9px] text-slate-500 mt-0.5 uppercase tracking-wide flex items-center justify-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ backgroundColor: d.color }} />
                     {d.name}
@@ -503,19 +409,20 @@ export default function Analytics() {
               <p className="text-xs text-slate-500 mt-0.5">Focus areas across core data structures</p>
             </div>
 
+            {!topics.length && <p className="text-sm text-slate-400">No topic statistics to display.</p>}
             <div className="space-y-3.5">
-              {TOPIC_DISTRIBUTION.map((item, i) => (
-                <div key={item.name} className="space-y-1">
+              {topics.map((item, i) => (
+                <div key={item.tagName} className="space-y-1">
                   <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-300">{item.name}</span>
-                    <span className="text-slate-500">{item.value} solved</span>
+                    <span className="text-slate-300">{item.tagName}</span>
+                    <span className="text-slate-500">{item.problemsSolved} solved</span>
                   </div>
                   <div className="h-2 rounded-full" style={{ background: 'rgba(255,255,255,0.04)' }}>
                     <motion.div
                       className="h-full rounded-full"
-                      style={{ background: item.color }}
+                      style={{ background: "#22c55e" }}
                       initial={{ width: 0 }}
-                      whileInView={{ width: `${(item.value / 45) * 100}%` }}
+                      whileInView={{ width: `${(item.problemsSolved / Math.max(1, topics[0].problemsSolved)) * 100}%` }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.8, ease: 'easeOut', delay: i * 0.05 }}
                     />
@@ -533,15 +440,14 @@ export default function Analytics() {
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
                   <Sparkles size={16} className="text-brand-400" /> Recommended Action Items
                 </h2>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-brand-500/10 text-brand-400 border border-brand-500/20">AI Insight</span>
               </div>
               
               <div className="space-y-3">
                 {[
-                  { title: 'Practice more Dynamic Programming', desc: 'Your topic coverage shows only 28 DP questions. Target Knapsack or LIS problems next.', color: '#3b82f6' },
-                  { title: 'Graph Problems Need Attention', desc: 'Accountability room weekly goal focuses on DFS/BFS. Solve rotten oranges to progress.', color: '#f59e0b' },
-                  { title: 'High Ratio of Easy Solves', desc: 'You solved 90% Easy problems this month. Try moving to Medium tags to build interview consistency.', color: '#ef4444' },
-                  { title: 'Maintain your current streak', desc: 'Streak is currently at 23 days. Solve a fast Array question today to preserve metrics.', color: '#22c55e' }
+                  ...(calendar ? [{ title: leetcodeSync.solvedToday ? 'Daily solve recorded' : 'Keep your streak going',
+                    desc: leetcodeSync.solvedToday ? 'Your accepted submission is recorded for today.' : 'Solve one LeetCode problem today to extend your DSABuds streak.', color: '#22c55e' }] : []),
+                  ...(topics.length ? [{ title: 'Most practiced topic', desc: topics[0].tagName + ' · ' + topics[0].problemsSolved + ' problems solved.', color: '#3b82f6' }] : []),
+                  ...(!calendar ? [{ title: 'Connect your activity', desc: 'Link or sync LeetCode to see activity-based suggestions.', color: '#94a3b8' }] : []),
                 ].map((item, idx) => (
                   <div key={idx} className="p-3.5 rounded-xl border border-white/[0.04] bg-white/[0.01] flex items-start gap-3 hover:bg-white/[0.02] transition-colors cursor-pointer">
                     <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: item.color }} />
@@ -572,7 +478,7 @@ export default function Analytics() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {ACHIEVEMENTS.map((ach, i) => (
+            {milestones.map((ach) => (
               <motion.div
                 key={ach.label}
                 whileHover={{ y: -3, scale: 1.02 }}

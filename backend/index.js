@@ -18,6 +18,7 @@ app.get('/api/health', (req, res) => {
 // Mount Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/groups', require('./routes/groups'));
+app.use('/api/buddies', require('./routes/buddies'));
 app.use('/api/leetcode', require('./routes/leetcode'));
 app.use('/api/cron', require('./routes/cron'));
 
@@ -27,7 +28,7 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/dsabuds')
     console.log('Connected to MongoDB');
     
     // Initialize scheduled cron jobs (Note: may not run persistently on serverless)
-    require('./services/cronService');
+    require('./services/cronService').scheduleCron();
     console.log('Cron jobs scheduled');
   })
   .catch((err) => {

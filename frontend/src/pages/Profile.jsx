@@ -1,13 +1,16 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import {
-  User, Activity, AlertTriangle, Link as LinkIcon, Edit2, Code, Briefcase,
-  Calendar, Trophy, Flame, Loader2, CheckCircle2, Lock, Zap, Star,
-  TrendingUp, Award, Target, GitBranch, BarChart3, Clock, Sparkles,
-  Users, ArrowRight, Shield, MapPin, ExternalLink,
+  Activity, AlertTriangle, Link as LinkIcon, Edit2, Briefcase,
+  Calendar, Trophy, Flame, Loader2, CheckCircle2, Lock, Star,
+  Award, Target, GitBranch, BarChart3, Clock, Sparkles,
+  Users, ArrowRight, Shield,
 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { motion, useInView } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import PracticeLoader from '../components/common/PracticeLoader';
+import { ActivityHeatmap, WeeklyActivity, DailyProblem, CoinWallet, LeetCodeStatus } from '../components/leetcode/Insights';
+import { activityStats, calendarDays } from '../components/leetcode/data';
 
 /* ── animation helpers ─────────────────────────────────── */
 const fadeUp = {
@@ -24,10 +27,10 @@ function Counter({ to, prefix = '', suffix = '', duration = 1.2 }) {
   const [val, setVal] = useState(0);
   const ref = useRef(null);
   const inView = useInView(ref, { once: true });
-  const numTo = typeof to === 'number' ? to : parseInt(to) || 0;
+  const numTo = to;
 
   useEffect(() => {
-    if (!inView || numTo === 0) { setVal(numTo); return; }
+    if (!inView || numTo === 0) return;
     let start = 0;
     const step = numTo / (duration * 60);
     const timer = setInterval(() => {
@@ -38,7 +41,7 @@ function Counter({ to, prefix = '', suffix = '', duration = 1.2 }) {
     return () => clearInterval(timer);
   }, [inView, numTo, duration]);
 
-  return <span ref={ref}>{prefix}{val}{suffix}</span>;
+  return <span ref={ref}>{prefix}{numTo === 0 ? 0 : val}{suffix}</span>;
 }
 
 /* ── section card ──────────────────────────────────────── */
@@ -104,7 +107,7 @@ function StatCard({ icon: Icon, iconColor, iconBg, label, value, prefix = '', su
       </div>
       <div>
         <div className="text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-          <Counter to={value} prefix={prefix} suffix={suffix} />
+          {typeof value === 'number' ? <Counter to={value} prefix={prefix} suffix={suffix} /> : value}
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{label}</p>
       </div>
@@ -114,58 +117,6 @@ function StatCard({ icon: Icon, iconColor, iconBg, label, value, prefix = '', su
   );
 }
 
-/* ── github-style heatmap ──────────────────────────────── */
-function ContributionHeatmap({ streak = 0 }) {
-  const weeks = 26;
-  const days = weeks * 7;
-  const today = new Date();
-  const cells = Array.from({ length: days }, (_, i) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (days - 1 - i));
-    const daysAgo = days - 1 - i;
-    const active = daysAgo < streak
-      ? Math.random() > 0.12
-      : daysAgo < streak + 8
-      ? Math.random() > 0.55
-      : Math.random() > 0.88;
-    const intensity = active ? Math.floor(Math.random() * 3) + 1 : 0;
-    return { date, intensity };
-  });
-  const colors = ['rgba(255,255,255,0.04)', '#14532d', '#16a34a', '#22c55e', '#4ade80'];
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid gap-1 min-w-[480px]"
-        style={{ gridTemplateColumns: `repeat(${weeks}, 1fr)` }}>
-        {Array.from({ length: weeks }, (_, w) =>
-          Array.from({ length: 7 }, (_, d) => {
-            const cell = cells[w * 7 + d];
-            return (
-              <motion.div
-                key={`${w}-${d}`}
-                initial={{ opacity: 0, scale: 0.5 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: (w * 7 + d) * 0.0008, duration: 0.18 }}
-                title={cell.date.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })}
-                className="w-3.5 h-3.5 rounded-sm cursor-pointer hover:ring-1 hover:ring-brand-400/70 transition-all"
-                style={{ background: colors[cell.intensity] }}
-              />
-            );
-          })
-        )}
-      </div>
-      <div className="flex items-center gap-1.5 mt-3 justify-end">
-        <span className="text-[10px] text-slate-600">Less</span>
-        {colors.map((c, i) => (
-          <div key={i} className="w-3 h-3 rounded-sm" style={{ background: c }} />
-        ))}
-        <span className="text-[10px] text-slate-600">More</span>
-      </div>
-    </div>
-  );
-}
-
-/* ── difficulty donut ──────────────────────────────────── */
 function DifficultyChart({ easy = 0, medium = 0, hard = 0 }) {
   const total = easy + medium + hard || 1;
   const items = [
@@ -230,30 +181,6 @@ function DifficultyChart({ easy = 0, medium = 0, hard = 0 }) {
 }
 
 /* ── weekly mini bar chart ─────────────────────────────── */
-const weeklyMock = [3, 5, 2, 7, 4, 6, 1];
-const maxW = Math.max(...weeklyMock);
-function WeeklyBars() {
-  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  return (
-    <div className="flex items-end gap-1.5 h-20 mt-2">
-      {weeklyMock.map((v, i) => (
-        <div key={i} className="flex-1 flex flex-col items-center gap-1">
-          <motion.div
-            className="w-full rounded-t-md"
-            style={{ background: i === 3 ? '#22c55e' : 'rgba(34,197,94,0.25)' }}
-            initial={{ height: 0 }}
-            whileInView={{ height: `${(v / maxW) * 100}%` }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.07, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          />
-          <span className="text-[9px] text-slate-600">{days[i]}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── achievements ──────────────────────────────────────── */
 const ACHIEVEMENTS = [
   { id: 1, icon: '🔥', label: '7-Day Streak',    desc: 'Stayed consistent for a week',      gradient: 'from-orange-500 to-red-500',    unlocked: true  },
   { id: 2, icon: '🏆', label: '30-Day Streak',   desc: 'One month of daily practice',       gradient: 'from-amber-400 to-orange-500',  unlocked: false },
@@ -349,11 +276,6 @@ function ActivityItem({ activity, idx, isLast }) {
         <p className="text-sm font-medium text-slate-200 leading-snug">{activity.text}</p>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <span className="text-[10px] text-slate-600">{activity.date}</span>
-          {activity.points && (
-            <span className="text-[10px] font-bold text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded-full">
-              {activity.points} XP
-            </span>
-          )}
         </div>
       </div>
     </motion.div>
@@ -451,6 +373,8 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
   const [recentActivity, setRecentActivity] = useState([]);
+  const [insight, setInsight] = useState(null);
+  const [syncError, setSyncError] = useState('');
 
   // Edit Profile State — exactly as original
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -463,18 +387,14 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState('');
 
-  // ── unchanged API logic ──
-  useEffect(() => {
-    if (!authLoading) fetchProfileData();
-  }, [authUser, authLoading]);
-
-  const fetchProfileData = async () => {
-    setApiError('');
+  const fetchProfileData = useCallback(async (signal) => {
     try {
       const token = localStorage.getItem('dsabuds_token');
-      if (!token) { setLoading(false); return; }
-
-      const res = await fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch('/api/auth/me', { signal, headers: { 'Authorization': `Bearer ${token}` } });
+      setApiError('');
+      setSyncError('');
+      setInsight(null);
+      setRecentActivity([]);
       if (res.ok) {
         const data = await res.json();
         setUserData(data);
@@ -485,22 +405,24 @@ const Profile = () => {
           linkedinUsername: data.linkedinUsername || '',
         });
         if (data.leetcodeUsername) {
-          const lcRes = await fetch('/api/leetcode/sync', { headers: { 'Authorization': `Bearer ${token}` } });
-          const lcData = await lcRes.json();
-          if (lcRes.ok) {
-            if (lcData.recentSubmissions) {
-              const activities = lcData.recentSubmissions.map((sub, index) => ({
-                id: sub.id || index,
-                type: 'solve',
-                text: `Solved "${sub.title}"`,
-                date: new Date(sub.timestamp * 1000).toLocaleString(),
-                points: '+1',
-              }));
-              setRecentActivity(activities.slice(0, 5));
+          try {
+            const lcRes = await fetch('/api/leetcode/sync', { signal, headers: { 'Authorization': `Bearer ${token}` } });
+            const lcData = await lcRes.json();
+            if (lcRes.ok) {
+              if (lcData.recentSubmissions) {
+                const activities = lcData.recentSubmissions.map((sub, index) => ({
+                  id: sub.id || index,
+                  text: `Solved "${sub.title}"`,
+                  date: new Date(sub.timestamp * 1000).toLocaleString(),
+                }));
+                setRecentActivity(activities.slice(0, 5));
+              }
+              setInsight(lcData);
+            } else {
+              setSyncError(lcData.message || 'LeetCode activity could not be synced.');
             }
-            if (lcData.streak !== undefined) {
-              setUserData(prev => ({ ...prev, streak: lcData.streak }));
-            }
+          } catch {
+            if (!signal?.aborted) setSyncError('LeetCode activity could not be synced.');
           }
         }
       } else {
@@ -510,12 +432,22 @@ const Profile = () => {
         setApiError(msg);
       }
     } catch (error) {
+      if (signal?.aborted) return;
       console.error('Failed to fetch profile:', error);
       setApiError('Network error – could not reach the server.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) fetchProfileData(controller.signal);
+    });
+    return () => controller.abort();
+  }, [authUser, authLoading, fetchProfileData]);
 
   const handleUpdateProfile = async () => {
     try {
@@ -546,12 +478,7 @@ const Profile = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-300 flex items-center justify-center pt-[72px]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-            <Loader2 size={36} className="text-brand-500" />
-          </motion.div>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">Loading your profile…</p>
-        </div>
+        <PracticeLoader label="Loading your profile…" />
       </div>
     );
   }
@@ -587,8 +514,18 @@ const Profile = () => {
   }
 
   /* ── derived display data ── */
-  const streak = userData.streak || 0;
-  const totalFine = userData.totalFine || 0;
+  const game = insight?.game || userData.game;
+  const stats = insight && activityStats(calendarDays(insight.calendar, 365));
+  const consistency = insight && activityStats(calendarDays(insight.calendar, 14)).rate;
+  const milestones = ACHIEVEMENTS.map((achievement, index) => ({
+    ...achievement,
+    unlocked: Boolean(insight && [
+      stats.longest >= 7, stats.longest >= 30, insight.solved.All >= 100,
+      insight.topics.some(topic => topic.tagSlug === 'tree' && topic.problemsSolved >= 20),
+      insight.topics.some(topic => topic.tagSlug === 'graph' && topic.problemsSolved >= 1),
+      consistency >= 90,
+    ][index]),
+  }));
   const username = userData.username || 'Developer';
   const initials = username.substring(0, 2).toUpperCase();
   const lcUsername = userData.leetcodeUsername;
@@ -720,17 +657,20 @@ const Profile = () => {
             {/* Quick Stats */}
             <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true }}
               className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <StatCard icon={Flame}    iconColor="#f97316" iconBg="rgba(249,115,22,0.12)" label="Current Streak"  value={streak}     suffix=" days" trend="+4 wk" delay={0}    />
-              <StatCard icon={Trophy}   iconColor="#3b82f6" iconBg="rgba(59,130,246,0.12)"  label="Longest Streak" value={streak}     suffix=" days"            delay={0.07}  />
-              <StatCard icon={Activity} iconColor="#a855f7" iconBg="rgba(168,85,247,0.12)"  label="Problems Solved" value={recentActivity.length} suffix="+"  delay={0.14}  />
-              <StatCard icon={Star}     iconColor="#f59e0b" iconBg="rgba(245,158,11,0.12)"  label="Total XP"        value={streak * 20} suffix=" xp"            delay={0.21}  />
+              <StatCard icon={Flame} iconColor="#f97316" iconBg="rgba(249,115,22,0.12)" label="LeetCode Activity Streak" value={stats?.current ?? '—'} suffix=" days" />
+              <StatCard icon={Trophy} iconColor="#3b82f6" iconBg="rgba(59,130,246,0.12)" label="Longest Streak · 365 Days" value={stats?.longest ?? '—'} suffix=" days" delay={0.07} />
+              <StatCard icon={Activity} iconColor="#a855f7" iconBg="rgba(168,85,247,0.12)" label="Problems Solved" value={insight?.solved.All ?? '—'} delay={0.14} />
+              <StatCard icon={Calendar} iconColor="#f59e0b" iconBg="rgba(245,158,11,0.12)" label="Active Days · 365 Days" value={stats?.active ?? '—'} trend={stats && 'Activity grade ' + stats.grade} delay={0.21} />
             </motion.div>
+
+            <LeetCodeStatus username={lcUsername} error={syncError} />
+            <DailyProblem recentSubmissions={insight?.recentSubmissions} />
 
             {/* Heatmap */}
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
               <SectionCard className="p-6">
-                <CardHeader icon={Calendar} title="Consistency Calendar" subtitle="Every solved problem makes you stronger." />
-                <ContributionHeatmap streak={streak} />
+                <CardHeader icon={Calendar} title="Consistency Calendar" subtitle="Daily LeetCode submission counts" />
+                <ActivityHeatmap calendar={insight?.calendar} />
               </SectionCard>
             </motion.div>
 
@@ -741,19 +681,19 @@ const Profile = () => {
                 <div className="grid sm:grid-cols-2 gap-6">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-3">Difficulty Breakdown</p>
-                    <DifficultyChart
-                      easy={recentActivity.filter(a => a.type === 'solve').length}
-                      medium={Math.max(1, recentActivity.length - 2)}
-                      hard={1}
-                    />
+                    {insight?.solved.All != null ? <DifficultyChart
+                      easy={insight.solved.Easy || 0}
+                      medium={insight.solved.Medium || 0}
+                      hard={insight.solved.Hard || 0}
+                    /> : <p className="text-sm text-slate-400">Difficulty stats are unavailable.</p>}
                   </div>
                   <div>
                     <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-2">Weekly Activity</p>
-                    <WeeklyBars />
+                    <WeeklyActivity calendar={insight?.calendar} />
                     <div className="grid grid-cols-2 gap-2 mt-3">
                       {[
-                        { label: 'Acceptance', value: '72%', color: '#22c55e' },
-                        { label: 'Avg/Day', value: '4.2', color: '#3b82f6' },
+                        { label: 'Acceptance', value: insight?.acceptanceRate == null ? '—' : insight.acceptanceRate + '%', color: '#22c55e' },
+                        { label: 'Submissions / Active Day', value: stats?.intensity ?? '—', color: '#3b82f6' },
                       ].map(({ label, value, color }) => (
                         <div key={label} className="p-2.5 rounded-xl text-center"
                           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -770,11 +710,11 @@ const Profile = () => {
             {/* Achievements */}
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
               <SectionCard className="p-6">
-                <CardHeader icon={Award} iconColor="#f59e0b" title="Achievements" subtitle={`${ACHIEVEMENTS.filter(a => a.unlocked).length} of ${ACHIEVEMENTS.length} unlocked`} />
+                <CardHeader icon={Award} iconColor="#f59e0b" title="Achievements" subtitle={`${milestones.filter(a => a.unlocked).length} of ${ACHIEVEMENTS.length} unlocked`} />
                 <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true }}
                   className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {ACHIEVEMENTS.map((ach, i) => (
-                    <AchievementBadge key={ach.id} achievement={{ ...ach, unlocked: i < (streak > 7 ? 2 : 1) }} delay={i * 0.07} />
+                  {milestones.map((ach, i) => (
+                    <AchievementBadge key={ach.id} achievement={ach} delay={i * 0.07} />
                   ))}
                 </motion.div>
               </SectionCard>
@@ -784,7 +724,7 @@ const Profile = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
               <SectionCard className="p-6">
                 <CardHeader icon={Clock} iconColor="#22c55e" title="Recent Activity" subtitle="Your latest problem-solving history"
-                  action={<button className="text-xs text-brand-400 hover:text-brand-300 font-semibold transition-colors">View All</button>}
+                  action={lcUsername && <a className="text-xs text-brand-400 hover:underline" href={'https://leetcode.com/u/' + encodeURIComponent(lcUsername) + '/'} target="_blank" rel="noreferrer">View on LeetCode</a>}
                 />
                 {recentActivity.length > 0 ? (
                   <div>
@@ -837,8 +777,7 @@ const Profile = () => {
                           <span className="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">Active</span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-slate-500 mb-3">
-                          <span className="flex items-center gap-1"><Trophy size={10} className="text-amber-400" /> ₹{group.groupFund || 0} fund</span>
-                          <span className="flex items-center gap-1"><Flame size={10} className="text-orange-400" /> Streak active</span>
+                          <span className="flex items-center gap-1"><Trophy size={10} className="text-amber-400" /> {group.groupFund || 0} coins in fund</span>
                         </div>
                         <Link to={`/groups/${group._id}`}
                           className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold text-brand-400 hover:text-white hover:bg-brand-500 transition-all"
@@ -892,30 +831,12 @@ const Profile = () => {
               </SectionCard>
             </motion.div>
 
-            {/* Rank card */}
-            <motion.div initial={{ opacity: 0, x: 16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.07 }}>
-              <SectionCard className="p-5">
-                <CardHeader icon={Star} iconColor="#f59e0b" title="Current Rank" subtitle="Based on streak + problems" />
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg text-2xl shrink-0">
-                    🏅
-                  </div>
-                  <div>
-                    <div className="text-xl font-extrabold text-white">Silver II</div>
-                    <div className="text-xs text-slate-500 mb-2">Top 30% globally</div>
-                    <div className="h-1.5 rounded-full w-32" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                      <motion.div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500"
-                        initial={{ width: 0 }}
-                        whileInView={{ width: '62%' }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </div>
-                    <div className="text-[10px] text-slate-600 mt-1">620 / 1000 XP to Gold</div>
-                  </div>
-                </div>
-              </SectionCard>
-            </motion.div>
+            <SectionCard className="p-5">
+              <CardHeader icon={Star} iconColor="#f59e0b" title="LeetCode Rank" subtitle="Global problem-solving rank" />
+              <div className="text-xl font-extrabold text-white">
+                {insight?.ranking > 0 ? '#' + insight.ranking.toLocaleString() : '—'}
+              </div>
+            </SectionCard>
 
             {/* Today's Goal */}
             <motion.div initial={{ opacity: 0, x: 16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.14 }}>
@@ -923,7 +844,7 @@ const Profile = () => {
                 <CardHeader icon={Target} iconColor="#22c55e" title="Today's Goal" subtitle="Keep the streak alive" />
                 <div className="space-y-2">
                   {[
-                    { label: 'Solve 1 problem', done: streak > 0 },
+                    { label: 'Solve 1 problem', done: game.solvedToday },
                     { label: 'Review yesterday\'s solution', done: false },
                     { label: 'Study a new concept', done: false },
                   ].map(({ label, done }) => (
@@ -939,24 +860,10 @@ const Profile = () => {
               </SectionCard>
             </motion.div>
 
-            {/* Fine status */}
-            {totalFine > 0 && (
-              <motion.div initial={{ opacity: 0, x: 16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.21 }}>
-                <SectionCard className="p-5" style={{ border: '1px solid rgba(239,68,68,0.2)' }}>
-                  <CardHeader icon={AlertTriangle} iconColor="#ef4444" title="Pending Fine" subtitle="Pay to clear your debt" />
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-3xl font-extrabold text-red-400">₹{totalFine}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">Outstanding balance</div>
-                    </div>
-                    <Link to="/dashboard"
-                      className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-red-500 hover:bg-red-600 transition-colors shadow-lg shadow-red-500/20">
-                      Pay Now
-                    </Link>
-                  </div>
-                </SectionCard>
-              </motion.div>
-            )}
+            <CoinWallet game={game} onRestore={updated => {
+              if (insight) setInsight(previous => ({ ...previous, game: updated }));
+              else setUserData(previous => ({ ...previous, game: updated }));
+            }} />
 
             {/* Pro upsell */}
             <motion.div initial={{ opacity: 0, x: 16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.28 }}>

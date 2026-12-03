@@ -18,7 +18,8 @@ const groupSchema = new mongoose.Schema({
   }],
   groupFund: {
     type: Number,
-    default: 0
+    default: 0,
+    select: false
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
@@ -26,5 +27,7 @@ const groupSchema = new mongoose.Schema({
     required: true
   }
 }, { timestamps: true });
+
+groupSchema.index({ members: 1 });
 
 module.exports = mongoose.model('Group', groupSchema);

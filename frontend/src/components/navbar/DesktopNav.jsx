@@ -47,7 +47,7 @@ export default function DesktopNav({ user, onLogout }) {
 
         {user && (
           <>
-            <NotificationBell />
+            <NotificationBell key={user.id} userId={user.id} />
             <ProfileDropdown user={user} onLogout={onLogout} />
           </>
         )}

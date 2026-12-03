@@ -1,8 +1,9 @@
+import PracticeLoader from '../components/common/PracticeLoader'
 import React, { useState, useEffect, useContext, useMemo } from 'react';
 import {
   Trophy, Flame, Target, Star, Users, Briefcase, Award,
   Sparkles, Shield, ArrowRight, CheckCircle2, Lock, Clock,
-  BookOpen, Code2, Play, Heart, ChevronRight, Zap, RefreshCw, Loader2
+  BookOpen, Code2, Play, Heart, ChevronRight, Zap, RefreshCw
 } from 'lucide-react';
 
 
@@ -190,12 +191,7 @@ export default function Achievements() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0B1120] flex items-center justify-center pt-[72px]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
-            <Loader2 size={36} className="text-brand-500" />
-          </motion.div>
-          <p className="text-slate-500 text-sm">Polishing trophies…</p>
-        </div>
+        <PracticeLoader label="Loading achievements…" />
       </div>
     );
   }

@@ -421,7 +421,7 @@ export default function Landing() {
                       className="text-xl font-bold mb-1"
                       style={{ color: '#f97316' }}
                     >
-                      ₹20
+                      20 coins
                     </div>
                     <div className="text-xs text-slate-400 mb-3">Pending</div>
                     <div
@@ -431,7 +431,7 @@ export default function Landing() {
                       Pay Now
                     </div>
                     <div className="text-[9px] text-slate-600 mt-2 leading-snug">
-                      Day 2 miss • ₹10→₹20
+                      Day 2 miss · 20 coins
                     </div>
                   </DashCard>
 
@@ -529,7 +529,7 @@ function FineStep({ day, amount, active, delay }) {
         </span>
       </div>
       <span className={`text-sm font-bold ${active ? 'text-orange-400' : 'text-slate-500'}`}>
-        ₹{amount}
+        {amount} coins
       </span>
     </motion.div>
   )
@@ -814,8 +814,8 @@ function FeaturesSection() {
             iconBg="rgba(245,158,11,0.1)"
             iconBorder="rgba(245,158,11,0.25)"
             accentColor="#f59e0b"
-            title="Dynamic Fine System"
-            description="Miss a day and face an escalating fine. The longer you stay off-track, the higher the penalty — until you solve a problem and reset."
+            title="Streak Coins"
+            description="Start with 100 coins. Earn 10 per streak day and 5 per additional distinct problem. Spend 100 coins to restore a missed streak day."
             footer="Stay motivated. Don't break the streak."
             footerIcon={Flame}
           >
@@ -823,8 +823,8 @@ function FeaturesSection() {
             <div className="space-y-1.5">
               <FineStep day={1} amount={10}  delay={0.3} />
               <FineStep day={2} amount={20}  active delay={0.38} />
-              <FineStep day={3} amount={40}  delay={0.46} />
-              <FineStep day={4} amount={80}  delay={0.54} />
+              <FineStep day={3} amount={30}  delay={0.46} />
+              <FineStep day={4} amount={40}  delay={0.54} />
             </div>
             {/* Reset indicator */}
             <motion.div
@@ -836,7 +836,7 @@ function FeaturesSection() {
               style={{ background: 'rgba(34,197,94,0.06)', border: '1px solid rgba(34,197,94,0.14)' }}
             >
               <CheckCircle2 size={13} className="text-brand-400 shrink-0" aria-hidden />
-              <span className="text-xs text-slate-400">Solve today → fine resets to ₹0</span>
+              <span className="text-xs text-slate-400">Solve a problem to reset the consecutive-miss count</span>
             </motion.div>
           </FeatureCard>
 

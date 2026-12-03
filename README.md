@@ -10,7 +10,8 @@ DSAbuds is a full-stack, web-based DSA (Data Structures and Algorithms) accounta
 * **Secure LeetCode Integration:** Link your LeetCode profile with strict account-ownership verification (users verify ownership by pasting a unique code into their LeetCode "About Me" section).
 * **Group Management:** Create private accountability groups or join existing ones using unique invite codes.
 * **Automated Activity Tracking:** A robust backend cron service automatically syncs real-time LeetCode activity daily to track practice streaks.
-* **Dynamic Fine System:** Automatically calculates financial penalties for users who miss their daily practice, adding the penalty to a collective group fund.
+* **Buddy Streaks:** Create or join an invite-only pair. Both buddies need an accepted problem on the same UTC day. Players can have multiple buddies and can join one group.
+* **Streak Coins:** Players start with 100 coins. The first distinct accepted LeetCode problem each UTC day earns 10 coins, and each extra problem earns 5. Coin fines increase by 10 for each consecutive missed day, can take the balance below zero, and go to the group fund when applicable. Spend 100 coins to restore a missed day. LeetCode’s daily challenge is featured on the dashboard and profile, and any accepted problem can satisfy the daily goal.
 * **Live Leaderboards:** A dynamic UI displaying real-time member progress, current streaks, and group fund contributions.
 * **Profile Customization:** User avatar uploads and profile management.
 
@@ -97,3 +98,5 @@ The frontend will typically be accessible at `http://localhost:5173`.
 ---
 
 *Stay consistent, track your progress, and hold your friends accountable with DSAbuds!*
+
+Coin settlement runs hourly and catches up on completed UTC days. For an external scheduler, send an authenticated POST to `/api/cron/process-fines` using the configured `CRON_SECRET` as a bearer token.

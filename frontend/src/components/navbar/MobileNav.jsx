@@ -4,6 +4,7 @@ import { Menu, X, LogOut, ChevronRight } from 'lucide-react'
 import NavLinks from './NavLinks'
 import { privateNavLinks, publicNavLinks, profileQuickLinks } from './navConfig'
 import BrandMark from '../common/BrandMark'
+import NotificationBell from './NotificationBell'
 
 export default function MobileNav({
   user,
@@ -21,6 +22,7 @@ export default function MobileNav({
       </Link>
 
       <div className="flex items-center gap-2">
+        {user && <NotificationBell key={user.id} userId={user.id} onOpen={() => setMobileOpen(false)} />}
         {user ? <button className="flex h-10 items-center rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-sm font-semibold text-slate-200">{displayName?.[0]?.toUpperCase() || 'U'}</button> : null}
         <button
           onClick={() => setMobileOpen((prev) => !prev)}

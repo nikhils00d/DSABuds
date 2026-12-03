@@ -1,25 +1,16 @@
 const express = require('express');
-const router = express.Router();
-const User = require('../models/User');
-const Group = require('../models/Group');
-const DailyActivity = require('../models/DailyActivity');
-
 const { processMidnightFines } = require('../services/cronService');
 
-// @route   ALL /api/cron/process-fines
-// @desc    Run the midnight fine calculation logic (Simulated Cron Job)
-// @access  Public (In production, this would be restricted to internal cron services)
-router.all('/process-fines', async (req, res) => {
+const router = express.Router();
+router.post('/process-fines', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.get('Authorization') !== `Bearer ${secret}`) return res.sendStatus(403);
   try {
-    // Manually trigger the midnight job
     await processMidnightFines();
-    
-    res.json({
-      message: 'Midnight processing triggered successfully. Check server logs for details.'
-    });
+    return res.json({ message: 'Coin settlement completed.' });
   } catch (error) {
-    console.error('Manual cron trigger error:', error);
-    res.status(500).json({ message: 'Failed to process fines' });
+    console.error(error);
+    return res.status(500).json({ message: 'Coin settlement failed.' });
   }
 });
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import Navbar from './components/Navbar'
 import { AuthContext } from './context/AuthContext'
@@ -27,7 +27,6 @@ const Challenges = lazy(() => import('./pages/Challenges'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Analytics = lazy(() => import('./pages/Analytics'))
 const Achievements = lazy(() => import('./pages/Achievements'))
-const Notifications = lazy(() => import('./pages/Notifications'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Billing = lazy(() => import('./pages/Billing'))
 
@@ -53,7 +52,6 @@ const TITLE_MAP = [
   ['/achievements', 'Achievements - DSABuds'],
   ['/settings', 'Settings - DSABuds'],
   ['/billing', 'Billing - DSABuds'],
-  ['/notifications', 'Notifications - DSABuds'],
 ]
 
 function useDocumentTitle() {
@@ -123,7 +121,7 @@ function AppRoutes({ user }) {
           />
           <Route
             path="/notifications"
-            element={<ProtectedRoute user={user}><RouteTransition><Notifications /></RouteTransition></ProtectedRoute>}
+            element={<Navigate to="/dashboard" replace />}
           />
           <Route
             path="/settings"

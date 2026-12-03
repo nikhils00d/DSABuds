@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { gameSummary, groupsForUser } = require('../services/gameService');
 
 // @route POST /api/auth/signup
 // @desc Register a user
@@ -45,7 +46,8 @@ router.post('/signup', async (req, res) => {
         id: savedUser._id,
         username: savedUser.username,
         email: savedUser.email,
-        leetcodeUsername: savedUser.leetcodeUsername
+        leetcodeUsername: savedUser.leetcodeUsername,
+        coins: savedUser.coins
       }
     });
 
@@ -89,7 +91,7 @@ router.post('/login', async (req, res) => {
         email: user.email,
         leetcodeUsername: user.leetcodeUsername,
         streak: user.streak,
-        totalFine: user.totalFine
+        coins: user.coins
       }
     });
 
@@ -99,15 +101,25 @@ router.post('/login', async (req, res) => {
   }
 });
 
+async function accountProfile(user) {
+  const joinedGroups = await groupsForUser(user._id);
+  return {
+    _id: user._id, username: user.username, email: user.email, createdAt: user.createdAt, updatedAt: user.updatedAt,
+    leetcodeUsername: user.leetcodeUsername, githubUsername: user.githubUsername, linkedinUsername: user.linkedinUsername,
+    coins: user.coins, streak: user.streak, missedDays: user.missedDays,
+    currentGroup: joinedGroups, joinedGroups, game: gameSummary(user),
+  };
+}
+
 // @route GET /api/auth/me
 // @desc Get logged in user's profile data
 router.get('/me', require('../middleware/authMiddleware'), async (req, res) => {
   try {
-    const user = await User.findById(req.user.id).select('-passwordHash').populate('currentGroup', 'groupName groupFund members');
+    const user = await User.findById(req.user.id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
-    res.json(user);
+    res.json(await accountProfile(user));
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server Error' });
@@ -169,7 +181,7 @@ router.put('/profile', require('../middleware/authMiddleware'), async (req, res)
           });
         }
         
-        user.leetcodeUsername = leetcodeUsername;
+        user.leetcodeUsername = matchedUser.username;
       } catch (err) {
         console.error('Error verifying LeetCode profile:', err.message);
         return res.status(500).json({ message: 'Failed to verify LeetCode profile' });
@@ -179,7 +191,7 @@ router.put('/profile', require('../middleware/authMiddleware'), async (req, res)
     }
 
     await user.save();
-    res.json(user);
+    res.json(await accountProfile(user));
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server Error' });

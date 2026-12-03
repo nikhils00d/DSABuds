@@ -33,7 +33,7 @@ const features = [
   { icon: Trophy, title: 'Leaderboard', description: 'Compete fairly with peers using weighted ranking that rewards sustained progress.' },
   { icon: Swords, title: 'Friend Challenges', description: 'Run head-to-head challenge sprints with transparent goals and outcomes.' },
   { icon: Users, title: 'Accountability Groups', description: 'Form private or public squads that hold each member to a daily or weekly target.' },
-  { icon: HandCoins, title: 'Penalty/Fine System', description: 'Add optional penalties to discourage skip days and make habits stick under pressure.' },
+  { icon: HandCoins, title: 'Streak Coins', description: 'Earn coins for solving problems and use them to restore missed streak days.' },
   { icon: Award, title: 'Achievements', description: 'Unlock badges for streaks, topic mastery, and consistency streak depth.' },
   { icon: BellRing, title: 'Smart Reminders', description: 'Receive reminders tuned to your schedule, missed sessions, and challenge deadlines.' },
   { icon: Goal, title: 'Progress Tracking', description: 'Define daily quotas and monitor completion with real-time completion indicators.' },

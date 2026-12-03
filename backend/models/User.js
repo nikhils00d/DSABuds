@@ -40,9 +40,16 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  totalFine: {
-    type: Number,
-    default: 0
+  coins: { type: Number, default: 100 },
+  coinFines: { type: Number, default: 0 },
+  coinContributions: { type: Map, of: Number, default: () => ({}) },
+  gameRevision: { type: Number, default: 0 },
+  gameStart: String,
+  lastSettledDay: String,
+  gameDays: {
+    type: Map,
+    of: new mongoose.Schema({ status: String, reward: Number, fine: Number }, { _id: false }),
+    default: () => ({})
   },
   currentGroup: [{
     type: mongoose.Schema.Types.ObjectId,
